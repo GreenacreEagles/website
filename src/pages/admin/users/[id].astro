@@ -6,53 +6,132 @@ import FormActions from "@components/FormActions.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
 import StatusBadge from "@components/StatusBadge.astro";
 import { requirePermission } from "@lib/auth/guards";
+import { MODULE_ROLE_KEYS, WEBSITE_MODULES } from "@lib/website-modules";
 import { statusLabel } from "@lib/format";
 
 export const prerender = false;
-const session = await requirePermission(Astro, ["users.read"]);
+const session = await requirePermission(Astro, ["users.read", "users.manage", "*"]);
 if (!session) return Astro.redirect("/login/");
 const id = Astro.params.id!;
 const returnTo = `/admin/users/${id}/`;
 const success = Astro.url.searchParams.get("success");
 const error = Astro.url.searchParams.get("error");
-const [{ data: profile }, { data: assignments }, { data: roles }, { data: teams }, { data: complianceData }, { data: staff }, { data: playerRecords }, { data: directory }] = await Promise.all([
+
+const [{ data: profile }, { data: assignments }, { data: directory }] = await Promise.all([
   session.supabase.from("profiles").select("*").eq("id", id).single(),
-  session.supabase.from("user_role_assignments").select("id,status,starts_at,ends_at,reason,roles(id,name,key)").eq("user_id", id).is("team_id", null).is("season_id", null).order("created_at", { ascending: false }),
-  session.supabase.from("role_catalog").select("id,key,name,description,role_kind").neq("key", "general_user").order("sort_order"),
-  session.supabase.from("teams").select("id,name,seasons(name)").eq("status", "active").order("name"),
-  session.supabase.from("member_compliance").select("*").eq("user_id", id).maybeSingle(),
-  session.supabase.from("team_staff").select("id,staff_role,status,starts_on,ends_on,teams(name,seasons(name))").eq("user_id", id).order("created_at", { ascending: false }),
-  session.supabase.from("player_records").select("id,team_players(id,status,starts_on,ends_on,teams(name)),seasons(name)").eq("user_id", id),
+  session.supabase.from("user_role_assignments").select("id,status,roles(id,name,key)").eq("user_id", id).is("team_id", null).is("season_id", null).order("created_at", { ascending: false }),
   (session.supabase as any).rpc("admin_user_directory", { search_text: null, page_limit: 1, page_offset: 0, target_user_id: id })
 ]);
 if (!profile) return Astro.redirect("/admin/users/");
-const compliance = complianceData;
+
 const secureUser = directory?.[0];
 const secureEmail = secureUser?.child_account ? "Username-only child account" : secureUser?.email ?? "No personal email";
 const canAssign = session.permissions.has("*") || session.permissions.has("roles.assign") || session.permissions.has("roles.manage");
-const activeRoleIds = new Set((assignments ?? []).filter((assignment) => assignment.status === "active").map((assignment) => assignment.roles?.id).filter(Boolean));
-const assignableRoles = (roles ?? []).filter((role) => role.key !== "super_administrator" || session.permissions.has("*"));
-const canAssignTeams = session.permissions.has("*") || session.permissions.has("team_memberships.manage") || session.permissions.has("club_structure.manage");
-const teamAssignments = [...(staff ?? []).map((item) => ({...item, position: item.staff_role === "team_manager" ? "Team Manager" : "Coach", seasonLabel: item.teams?.seasons?.name})), ...(playerRecords ?? []).flatMap((record) => (record.team_players ?? []).map((item) => ({...item, position: "Player", teams: item.teams, seasonLabel: record.seasons?.name})))];
+const canManageAccount = session.permissions.has("*") || session.permissions.has("users.manage");
+const activeModuleKeys = new Set(
+  (assignments ?? [])
+    .filter((assignment: any) => assignment.status === "active" && (MODULE_ROLE_KEYS as readonly string[]).includes(assignment.roles?.key))
+    .map((assignment: any) => WEBSITE_MODULES.find((module) => module.roleKey === assignment.roles?.key)?.key)
+    .filter(Boolean)
+);
+const isSuperAdmin = (assignments ?? []).some((assignment: any) => assignment.status === "active" && assignment.roles?.key === "super_administrator");
 ---
 
-<PortalLayout title={profile.full_name || "User detail"} section="User management" session={session}>
+<PortalLayout title={profile.full_name || "Administrator"} section="Administrators" session={session}>
   <div class="grid gap-6">
     <AdminFeedback success={success} error={error} />
-    <AdminPageHeader title={profile.preferred_name || profile.full_name || "User detail"} intro="Manage global roles and team-scoped positions. WWCC decisions are handled in the dedicated review workspace.">
+    <AdminPageHeader title={profile.preferred_name || profile.full_name || "Administrator"} intro="Assign website modules and activate or deactivate this administrator account. Module access grants full management of that module.">
       <Fragment slot="actions">
-        {canAssign && <AdminDialog id="assign-user-role" title="Manage roles" actionLabel="Manage roles" size="lg"><form class="grid gap-4" method="post" action="/api/admin/assign-role"><input type="hidden" name="user_id" value={id} /><input type="hidden" name="return_to" value={returnTo} /><fieldset><legend class="label">Roles</legend><p class="mb-3 text-sm text-eagles-ink/70">Select one or more roles to assign. Roles already held are shown as assigned.</p><div class="grid max-h-80 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">{assignableRoles.map((role) => { const assigned = activeRoleIds.has(role.id ?? ""); return <label class:list={["flex min-h-11 items-start gap-3 rounded-lg border p-3", assigned ? "border-eagles-line bg-eagles-mist/50 text-eagles-ink/55" : "border-eagles-line bg-white"]}><input class="mt-1 size-4 accent-eagles-green" type="checkbox" name="role_ids" value={role.id} disabled={assigned} /><span class="min-w-0"><span class="block font-black">{role.name}{assigned && <span class="ml-2 text-xs font-bold uppercase tracking-wide">Assigned</span>}</span>{role.description && <span class="mt-1 block text-sm leading-5">{role.description}</span>}</span></label>})}</div></fieldset><label><span class="label">Reason</span><textarea class="field min-h-24" name="reason" minlength="10" required></textarea></label><FormActions submitLabel="Assign selected roles" /></form></AdminDialog>}
-        {canAssignTeams && <AdminDialog id="assign-team-position" title="Assign team position" actionLabel="Team position" size="lg"><form class="grid gap-4" method="post" action="/api/admin/team-assignment"><input type="hidden" name="user_id" value={id} /><input type="hidden" name="return_to" value={returnTo} /><label><span class="label">Team</span><select class="field" name="team_id" required><option value="">Select</option>{(teams ?? []).map((team) => <option value={team.id}>{team.name} · {team.seasons?.name}</option>)}</select></label><label><span class="label">Position</span><select class="field" name="position"><option value="player">Player</option><option value="coach">Coach</option><option value="team_manager">Team Manager</option></select></label><div class="grid gap-3 md:grid-cols-2"><label><span class="label">Starts</span><input class="field" type="date" name="starts_on" /></label><label><span class="label">Ends</span><input class="field" type="date" name="ends_on" /></label></div><FormActions submitLabel="Save team position" /></form></AdminDialog>}
+        {canAssign && !isSuperAdmin && (
+          <AdminDialog id="assign-modules" title="Assign modules" actionLabel="Assign modules" size="lg">
+            <form class="grid gap-4" method="post" action="/api/admin/assign-modules">
+              <input type="hidden" name="user_id" value={id} />
+              <input type="hidden" name="return_to" value={returnTo} />
+              <fieldset>
+                <legend class="label">Website modules</legend>
+                <p class="mb-3 text-sm text-eagles-ink/70">Select every module this administrator should manage.</p>
+                <div class="grid max-h-80 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                  {WEBSITE_MODULES.map((module) => {
+                    const assigned = activeModuleKeys.has(module.key);
+                    return (
+                      <label class="flex min-h-11 items-start gap-3 rounded-lg border border-eagles-line bg-white p-3">
+                        <input class="mt-1 size-4 accent-eagles-green" type="checkbox" name="module_keys" value={module.key} checked={assigned} />
+                        <span class="min-w-0">
+                          <span class="block font-black">{module.label}</span>
+                          <span class="mt-1 block text-sm leading-5">{module.description}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <label><span class="label">Reason</span><textarea class="field min-h-24" name="reason" minlength="10" required></textarea></label>
+              <FormActions submitLabel="Save module access" />
+            </form>
+          </AdminDialog>
+        )}
       </Fragment>
     </AdminPageHeader>
 
-    <section class="surface p-4 sm:p-5 md:p-6"><div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:justify-between"><div class="min-w-0"><h2 class="panel-title text-eagles-ink">{profile.preferred_name || profile.full_name}</h2><p class="mt-2 break-words text-sm text-eagles-ink/70">{secureEmail} · {profile.mobile ?? "No mobile"}</p></div><StatusBadge label={profile.account_status} tone={profile.account_status === "active" ? "green" : "amber"} /></div></section>
+    <section class="surface p-4 sm:p-5 md:p-6">
+      <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:justify-between">
+        <div class="min-w-0">
+          <h2 class="panel-title text-eagles-ink">{profile.preferred_name || profile.full_name}</h2>
+          <p class="mt-2 break-words text-sm text-eagles-ink/70">{secureEmail} · {profile.mobile ?? "No mobile"}</p>
+        </div>
+        <StatusBadge label={profile.account_status} tone={profile.account_status === "active" ? "green" : "amber"} />
+      </div>
+      {isSuperAdmin && <p class="mt-4 text-sm font-bold text-eagles-ink/70">This account is a Super Admin with access to every active module.</p>}
+    </section>
 
-    <div class="grid gap-5 xl:grid-cols-2 xl:gap-6">
-      <section class="surface p-4 sm:p-5 md:p-6"><h2 class="panel-title text-eagles-ink">Global role history</h2><div class="mt-4 grid gap-3 sm:mt-5">{(assignments ?? []).map((assignment) => <article class="border border-eagles-line p-3 sm:p-4" style="border-radius:8px"><div class="flex min-w-0 flex-wrap items-start justify-between gap-2 sm:gap-3"><p class="min-w-0 font-black">{assignment.roles?.name}</p><StatusBadge label={statusLabel(assignment.status)} tone={assignment.status === "active" ? "green" : "amber"} /></div>{canAssign && assignment.status === "active" && assignment.roles?.key !== "general_user" && <form class="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" method="post" action="/api/admin/revoke-role"><input type="hidden" name="assignment_id" value={assignment.id} /><input type="hidden" name="return_to" value={returnTo} /><input class="field" name="reason" minlength="10" placeholder="Revocation reason" required /><button class="min-h-11 px-4 py-2 text-sm font-black text-red-700" type="submit">Revoke</button></form>}</article>)}</div></section>
-      <section class="surface p-4 sm:p-5 md:p-6"><h2 class="panel-title text-eagles-ink">Team positions</h2><div class="mt-4 grid gap-3 sm:mt-5">{teamAssignments.length === 0 && <p class="text-sm text-eagles-ink/70">No team positions assigned.</p>}{teamAssignments.map((item) => <article class="border border-eagles-line p-3 sm:p-4" style="border-radius:8px"><div class="flex min-w-0 flex-wrap items-start justify-between gap-2 sm:gap-3"><p class="min-w-0 font-black">{item.position}</p><StatusBadge label={statusLabel(item.status)} tone={item.status === "active" ? "green" : "ink"} /></div><p class="mt-2 text-sm text-eagles-ink/70">{item.teams?.name ?? "Team"} · {item.seasonLabel ?? "Season"}</p></article>)}</div></section>
-    </div>
+    <section class="surface p-4 sm:p-5 md:p-6">
+      <h2 class="panel-title text-eagles-ink">Assigned modules</h2>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        {WEBSITE_MODULES.map((module) => {
+          const assigned = activeModuleKeys.has(module.key) || isSuperAdmin;
+          return (
+            <article class="border border-eagles-line p-3 sm:p-4" style="border-radius:8px">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-black">{module.label}</p>
+                  <p class="mt-1 text-sm text-eagles-ink/70">{module.description}</p>
+                </div>
+                <StatusBadge label={assigned ? "Assigned" : "None"} tone={assigned ? "green" : "ink"} />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
 
-    <section class="surface p-4 sm:p-5 md:p-6"><h2 class="panel-title text-eagles-ink">Volunteer & WWCC status</h2><p class="mt-3 text-sm text-eagles-ink/70">This summary is read-only. Supporting documents and review decisions are handled in WWCC management. <a class="font-black text-eagles-pine underline" href="/admin/volunteers/">Open WWCC management</a>.</p><dl class="mt-4 grid gap-4 sm:mt-5 sm:grid-cols-3"><div><dt class="font-black">Volunteer</dt><dd>{statusLabel(compliance?.volunteer_status ?? "pending")}</dd></div><div><dt class="font-black">WWCC</dt><dd>{statusLabel(compliance?.wwcc_status ?? "not_supplied")}</dd></div><div><dt class="font-black">Expiry</dt><dd>{compliance?.wwcc_expiry_date ?? "Not recorded"}</dd></div></dl></section>
+    {canManageAccount && id !== session.user.id && (
+      <section class="surface p-4 sm:p-5 md:p-6">
+        <h2 class="panel-title text-eagles-ink">Account status</h2>
+        <p class="mt-2 text-sm text-eagles-ink/70">Deactivated administrators cannot sign in to the admin portal.</p>
+        <form class="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]" method="post" action="/api/admin/admin-account">
+          <input type="hidden" name="user_id" value={id} />
+          <input type="hidden" name="return_to" value={returnTo} />
+          <input type="hidden" name="account_status" value={profile.account_status === "active" ? "suspended" : "active"} />
+          <label><span class="label">Reason</span><input class="field" name="reason" minlength="10" required placeholder="Why is this status changing?" /></label>
+          <button class="min-h-11 self-end px-4 py-2 text-sm font-black text-red-700" type="submit">
+            {profile.account_status === "active" ? "Deactivate account" : "Activate account"}
+          </button>
+        </form>
+      </section>
+    )}
+
+    <section class="surface p-4 sm:p-5 md:p-6">
+      <h2 class="panel-title text-eagles-ink">Role history</h2>
+      <div class="mt-4 grid gap-3">
+        {(assignments ?? []).map((assignment: any) => (
+          <article class="border border-eagles-line p-3 sm:p-4" style="border-radius:8px">
+            <div class="flex min-w-0 flex-wrap items-start justify-between gap-2">
+              <p class="min-w-0 font-black">{assignment.roles?.name}</p>
+              <StatusBadge label={statusLabel(assignment.status)} tone={assignment.status === "active" ? "green" : "amber"} />
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   </div>
 </PortalLayout>

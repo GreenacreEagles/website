@@ -15,10 +15,14 @@ export function mountHero(film: HTMLElement) {
   let start = 0;
   let distance = 1;
   let target = 0;
+  let displayed = 0;
   let raf = 0;
   const canvas = film.querySelector("canvas");
   let decoderRejectedBlob = false;
   let fallback: (() => void) | undefined;
+  let seekStartedAt = 0;
+  const seekSamples: number[] = [];
+  let lastSeekAt = 0;
 
   function seek() {
     if (fallback) {
@@ -26,9 +30,36 @@ export function mountHero(film: HTMLElement) {
       return;
     }
     if (!nearby || !track || video!.seeking || video!.readyState < 2) return;
-    // Aim inside the requested frame to avoid rounding onto the preceding frame.
-    const time = (target + 0.25) / 30;
-    if (Math.floor(video!.currentTime * 30) !== target) video!.currentTime = time;
+    const now = performance.now();
+    // Throttle seeks while scrolling quickly so decode work cannot pile up.
+    if (now - lastSeekAt < 32 && Math.abs(target - displayed) < 3) return;
+    const next = Math.abs(target - displayed) > 4
+      ? displayed + Math.sign(target - displayed) * Math.min(3, Math.abs(target - displayed))
+      : target;
+    const time = (next + 0.25) / 30;
+    if (Math.floor(video!.currentTime * 30) === next) {
+      displayed = next;
+      return;
+    }
+    lastSeekAt = now;
+    seekStartedAt = now;
+    video!.currentTime = time;
+  }
+
+  function noteSeekCompleted() {
+    if (!seekStartedAt) return;
+    const duration = performance.now() - seekStartedAt;
+    seekStartedAt = 0;
+    seekSamples.push(duration);
+    if (seekSamples.length > 8) seekSamples.shift();
+    if (seekSamples.length >= 5) {
+      const median = [...seekSamples].sort((a, b) => a - b)[Math.floor(seekSamples.length / 2)] ?? 0;
+      // Slow H.264 seeking feels like scroll lag; switch to the WebP frame path.
+      if (median > 90) {
+        decoderRejectedBlob = true;
+        useFrameFallback();
+      }
+    }
   }
 
   function update() {
@@ -70,6 +101,7 @@ export function mountHero(film: HTMLElement) {
     raf = 0;
     controller?.abort();
     fallback = undefined;
+    seekSamples.length = 0;
     if (canvas && !canvas.hidden) {
       canvas.hidden = true;
       canvas.width = canvas.height = 1;
@@ -104,11 +136,11 @@ export function mountHero(film: HTMLElement) {
     }
     const directory = "/media/film/" + film.dataset.film + "/" + track + "/";
     let busy = false;
-    let displayed = -1;
+    let painted = -1;
     // Some engines advertise H.264 but reject Blob playback. Present each decoded
     // image before requesting the latest target so a fast scroll cannot starve paint.
     fallback = async () => {
-      if (busy || displayed === target || signal.aborted) return;
+      if (busy || painted === target || signal.aborted) return;
       busy = true;
       const frame = target;
       const image = new Image();
@@ -122,13 +154,14 @@ export function mountHero(film: HTMLElement) {
         }
         context.drawImage(image, 0, 0);
         canvas.hidden = false;
+        painted = frame;
         displayed = frame;
       } catch {
         return;
       } finally {
         busy = false;
       }
-      if (displayed !== target) schedule();
+      if (painted !== target) schedule();
     };
     film.classList.remove("decoded");
     window.addEventListener("scroll", schedule, { passive: true });
@@ -141,7 +174,11 @@ export function mountHero(film: HTMLElement) {
     window.addEventListener("scroll", schedule, { passive: true });
     measure();
   });
-  video.addEventListener("seeked", seek);
+  video.addEventListener("seeked", () => {
+    displayed = Math.floor(video!.currentTime * 30);
+    noteSeekCompleted();
+    seek();
+  });
   video.addEventListener("error", () => {
     if (!objectUrl || !video.error) return;
     decoderRejectedBlob = true;
@@ -153,8 +190,9 @@ export function mountHero(film: HTMLElement) {
   const sizes = new ResizeObserver(measure);
   sizes.observe(film);
   sizes.observe(stage);
+  // Keep the decoder warm a little longer so short scroll exits do not re-download.
   new IntersectionObserver(([entry]) => {
     nearby = entry.isIntersecting;
     configure();
-  }, { rootMargin: "40% 0px" }).observe(film);
+  }, { rootMargin: "80% 0px" }).observe(film);
 }

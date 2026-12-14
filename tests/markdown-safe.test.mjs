@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { renderSafeMarkdown } from "../src/lib/markdown.ts";
+
+test("safe markdown renders links, emphasis, lists and escapes html", () => {
+  const html = renderSafeMarkdown(
+    "Hello **world** and *club*.\n\n- One\n- Two\n\n1. First\n2. Second\n\nVisit https://example.com and [Join](https://greenacreeaglesfc.com).\n\n<script>alert(1)</script>"
+  );
+  assert.match(html, /<strong>world<\/strong>/);
+  assert.match(html, /<em>club<\/em>/);
+  assert.match(html, /<ul>/);
+  assert.match(html, /<ol>/);
+  assert.match(html, /target="_blank"/);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+});
+
+test("safe markdown rejects javascript urls", () => {
+  const html = renderSafeMarkdown("[Click](javascript:alert(1))");
+  assert.doesNotMatch(html, /javascript:/i);
+  assert.doesNotMatch(html, /<a /);
+});

@@ -1,6 +1,7 @@
 ---
 import PhoneShare from "@components/PhoneShare.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
+import SafeMarkdown from "@components/SafeMarkdown.astro";
 import StatusBadge from "@components/StatusBadge.astro";
 import { requireUser } from "@lib/auth/guards";
 import { formatDateTime,formatMoney,statusLabel } from "@lib/format";
@@ -22,7 +23,7 @@ const imageUrl=getPublicMediaUrl(event.image_object_key,Astro)??getSafeExternalI
  <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
   <section class="surface overflow-hidden">{imageUrl&&<img src={imageUrl} alt={`${event.title} event`} class="aspect-[16/10] max-h-64 w-full object-cover"/>}<div class="p-4 sm:p-5 md:p-6">
    <p class="eyebrow">{formatDateTime(event.starts_at)}</p>
-   {event.description&&<p class="mt-5 text-lg leading-8 text-eagles-ink/75">{event.description}</p>}
+   {event.description&&<div class="mt-5 text-lg leading-8 text-eagles-ink/75"><SafeMarkdown content={event.description} /></div>}
    <div class="mt-5 flex flex-wrap gap-2"><StatusBadge label={event.venue??"Venue TBC"} tone="ink"/><StatusBadge label={statusLabel(event.status)} tone={event.status==="active"?"green":"amber"}/></div>
    {event.instructions&&<div class="mt-6 border-t border-eagles-line pt-5"><h2 class="card-title">Good to know</h2><p class="mt-2 whitespace-pre-line">{event.instructions}</p></div>}
    {event.status==="cancelled"&&<p class="mt-6 border border-red-200 bg-red-50 p-4 font-bold text-red-700">This event has been cancelled. {event.cancellation_notes}</p>}

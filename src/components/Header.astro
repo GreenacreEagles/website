@@ -1,7 +1,12 @@
 ---
-import { publicNav, site } from "@data/site";
+import { publicNav, site as fallbackSite } from "@data/site";
 import LogoLockup from "@components/LogoLockup.astro";
 import Icon from "@components/Icon.astro";
+
+interface Props {
+  site?: typeof fallbackSite & { registrationUrl: string };
+}
+const { site = fallbackSite } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, "") + "/";
 const current = (href: string) => (href === "/" ? path === href : path.startsWith(href)) ? "page" : undefined;
 ---

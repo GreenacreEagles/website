@@ -48,7 +48,7 @@ const uploadPhotos = async (context: Parameters<APIRoute>[0], albumId: string, f
 export const POST: APIRoute = async (context) => {
   const correlationId = crypto.randomUUID();
   try {
-    const session = await requirePermission(context, ["content.manage"]);
+    const session = await requirePermission(context, ["gallery.manage", "content.manage"]);
     if (!session) return context.redirect("/login/", 303);
     const { data: allowed, error: permissionError } = await (session.supabase as any).rpc("has_any_permission", { required_keys: ["content.manage"] });
     if (permissionError || allowed !== true) return context.redirect("/admin/", 303);

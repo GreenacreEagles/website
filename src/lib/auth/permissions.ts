@@ -36,6 +36,8 @@ export const ADMIN_PERMISSIONS = [
   "match_reports.review",
   "content.view",
   "content.manage",
+  "website_settings.manage",
+  "gallery.manage",
   "social_profiles.view",
   "social_profiles.manage",
   "social_posts.view",

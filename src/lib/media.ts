@@ -171,6 +171,20 @@ const imageDimensions = (bytes: Uint8Array, mimeType: string) => {
   if (mimeType === "image/webp" && bytes.length >= 30) {
     const chunk = String.fromCharCode(...bytes.slice(12, 16));
     if (chunk === "VP8X") return { width: readUint24LE(bytes, 24) + 1, height: readUint24LE(bytes, 27) + 1 };
+    // Lossy VP8 bitstream: width/height are 14-bit little-endian at bytes 26–29 of the file
+    // (frame tag starts at byte 20; geometry follows the 3-byte frame tag + start code).
+    if (chunk === "VP8 " && bytes.length >= 30) {
+      const width = view.getUint16(26, true) & 0x3fff;
+      const height = view.getUint16(28, true) & 0x3fff;
+      if (width > 0 && height > 0) return { width, height };
+    }
+    // Lossless VP8L: 14-bit width-1 / height-1 packed after the signature byte at offset 21.
+    if (chunk === "VP8L" && bytes.length >= 25 && bytes[20] === 0x2f) {
+      const bits = bytes[21] | (bytes[22] << 8) | (bytes[23] << 16) | (bytes[24] << 24);
+      const width = (bits & 0x3fff) + 1;
+      const height = ((bits >> 14) & 0x3fff) + 1;
+      if (width > 0 && height > 0) return { width, height };
+    }
   }
   if (mimeType === "image/avif") {
     for (let offset = 4; offset + 16 <= bytes.length; offset += 1) {
@@ -198,8 +212,8 @@ export const validatePublicImage = async (file: UploadedFile, context: RuntimeCo
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes.byteLength !== file.size || !matchesMagicBytes(bytes,file.type)) return { ok:false as const, error:"The file content does not match its image type." };
   const dimensions = imageDimensions(bytes,file.type);
-  const maxWidth = options.maxWidth ?? Number(getRuntimeEnv(context,"MEDIA_MAX_IMAGE_WIDTH") ?? 2560);
-  const maxHeight = options.maxHeight ?? Number(getRuntimeEnv(context,"MEDIA_MAX_IMAGE_HEIGHT") ?? 2560);
+  const maxWidth = options.maxWidth ?? Number(getRuntimeEnv(context,"MEDIA_MAX_IMAGE_WIDTH") ?? 6000);
+  const maxHeight = options.maxHeight ?? Number(getRuntimeEnv(context,"MEDIA_MAX_IMAGE_HEIGHT") ?? 6000);
   if (!dimensions || dimensions.width <= 0 || dimensions.height <= 0) return { ok:false as const, error:"The image dimensions could not be verified." };
   if (dimensions.width > maxWidth || dimensions.height > maxHeight) return { ok:false as const, error:`Image dimensions must not exceed ${maxWidth} × ${maxHeight} pixels.` };
   return { ok:true as const, bytes, dimensions };

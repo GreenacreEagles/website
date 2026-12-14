@@ -4,17 +4,24 @@ import HomepageHero from "@components/HomepageHero.astro";
 import PresentationVideo from "@components/PresentationVideo.astro";
 import Icon from "@components/Icon.astro";
 import SponsorStrip from "@components/SponsorStrip.astro";
-import { site } from "@data/site";
 import { fetchPublicSponsors } from "@lib/public-content";
 import { getPublicSocial } from "@lib/public-social";
+import { resolvePublicSite } from "@lib/site-settings";
 import { createSupabaseServerClient } from "@lib/supabase/server";
 import "../styles/homepage.css";
 
 export const prerender = false;
 const client = createSupabaseServerClient(Astro);
-const [socialResult, sponsorResult] = await Promise.allSettled([
-  getPublicSocial(client, Astro, { postsLimit: 3 }),
-  fetchPublicSponsors(client, Astro, 80)
+const [site, socialResult, sponsorResult] = await Promise.all([
+  resolvePublicSite(),
+  getPublicSocial(client, Astro, { postsLimit: 3 }).then(
+    (value) => ({ status: "fulfilled" as const, value }),
+    (reason) => ({ status: "rejected" as const, reason })
+  ),
+  fetchPublicSponsors(client, Astro, 80).then(
+    (value) => ({ status: "fulfilled" as const, value }),
+    (reason) => ({ status: "rejected" as const, reason })
+  )
 ]);
 const social = socialResult.status === "fulfilled" ? socialResult.value : null;
 const sponsors = sponsorResult.status === "fulfilled" ? sponsorResult.value : [];

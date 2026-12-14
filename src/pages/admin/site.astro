@@ -1,0 +1,51 @@
+---
+import AdminFeedback from "@components/AdminFeedback.astro";
+import AdminPageHeader from "@components/AdminPageHeader.astro";
+import FormActions from "@components/FormActions.astro";
+import PortalLayout from "@layouts/PortalLayout.astro";
+import { requirePermission } from "@lib/auth/guards";
+import { fetchClubWebsiteSettings } from "@lib/site-settings";
+
+export const prerender = false;
+
+const session = await requirePermission(Astro, ["website_settings.manage"]);
+if (!session) return Astro.redirect("/login/");
+
+const settings = await fetchClubWebsiteSettings();
+const socialHref = (platform: string) => settings.socials.find((item) => item.platform === platform)?.href ?? "";
+const success = Astro.url.searchParams.get("success");
+const error = Astro.url.searchParams.get("error");
+---
+
+<PortalLayout title="Website Content" section="Website Content" session={session}>
+  <div class="grid gap-6">
+    <AdminFeedback success={success} error={error} />
+    <AdminPageHeader
+      title="Club information"
+      intro="Update contact details, registration links and the short summaries shown on the public website. Use plain text. Markdown links, lists, bold and italic are supported on summary fields."
+    />
+    <form class="surface grid gap-5 p-5 md:p-7" method="post" action="/api/admin/site-settings">
+      <div class="grid gap-4 md:grid-cols-2">
+        <label><span class="label">Contact email</span><input class="field" type="email" name="contact_email" value={settings.contact_email} required /></label>
+        <label><span class="label">Home ground</span><input class="field" name="home_ground" value={settings.home_ground} required maxlength="160" /></label>
+        <label><span class="label">Location</span><input class="field" name="location" value={settings.location} required maxlength="160" /></label>
+        <label><span class="label">Association</span><input class="field" name="association" value={settings.association} required maxlength="200" /></label>
+      </div>
+      <label><span class="label">Tagline</span><input class="field" name="tagline" value={settings.tagline} required maxlength="240" /></label>
+      <label><span class="label">Site description</span><textarea class="field min-h-24" name="description" required maxlength="600">{settings.description}</textarea></label>
+      <div class="grid gap-4 md:grid-cols-2">
+        <label><span class="label">Registration URL</span><input class="field" type="url" name="registration_url" value={settings.registration_url} required /></label>
+        <label><span class="label">Expression of interest URL</span><input class="field" type="url" name="expression_of_interest_url" value={settings.expression_of_interest_url ?? ""} placeholder="Optional HTTPS link" /></label>
+      </div>
+      <label><span class="label">About summary</span><textarea class="field min-h-28" name="about_summary" required maxlength="2000">{settings.about_summary}</textarea></label>
+      <label><span class="label">Join summary</span><textarea class="field min-h-28" name="join_summary" required maxlength="2000">{settings.join_summary}</textarea></label>
+      <label><span class="label">Contact summary</span><textarea class="field min-h-28" name="contact_summary" required maxlength="2000">{settings.contact_summary}</textarea></label>
+      <div class="grid gap-4 md:grid-cols-3">
+        <label><span class="label">Instagram</span><input class="field" type="url" name="social_instagram" value={socialHref("Instagram")} /></label>
+        <label><span class="label">Facebook</span><input class="field" type="url" name="social_facebook" value={socialHref("Facebook")} /></label>
+        <label><span class="label">TikTok</span><input class="field" type="url" name="social_tiktok" value={socialHref("TikTok")} /></label>
+      </div>
+      <FormActions submitLabel="Save club information" />
+    </form>
+  </div>
+</PortalLayout>

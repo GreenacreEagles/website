@@ -8,13 +8,16 @@ import { writeAdminAudit } from "@lib/audit";
 export const prerender = false;
 const back = "/admin/sponsors/";
 export const normalizeSponsorWebsite = (value: unknown) => { const raw=String(value??"").trim(); if (!raw) return raw; const withoutRepeated=raw.replace(/^(?:https:\/\/)+/i,""); if (/^[a-z][a-z0-9+.-]*:\/\//i.test(withoutRepeated)) return withoutRepeated; return "https://"+withoutRepeated; };
-const httpsUrl = z.preprocess(normalizeSponsorWebsite,z.string().trim().url().max(800).refine((value) => new URL(value).protocol === "https:", "Website must use HTTPS."));
 const schema = z.object({
   id: z.string().uuid().optional(),
   mode: z.enum(["create", "update", "delete"]),
   name: z.string().trim().min(2).max(160),
   description: z.preprocess((v) => v === "" ? null : v, z.string().trim().max(600).nullable()),
-  website_url: httpsUrl,
+  website_url: z.preprocess((v) => {
+    const raw = String(v ?? "").trim();
+    if (!raw) return null;
+    return normalizeSponsorWebsite(raw);
+  }, z.string().trim().url().max(800).refine((value) => new URL(value).protocol === "https:", "Website must use HTTPS.").nullable()),
   tier: z.preprocess((v) => v === "" ? null : v, z.string().trim().max(80).nullable()),
   display_priority: z.coerce.number().int().min(0).max(9999),
   status: z.enum(["active", "inactive"])
@@ -38,27 +41,41 @@ export const POST: APIRoute = async (context) => {
     return redirect("error", "The submitted sponsor form could not be read. Please try again.");
   }
   const raw = Object.fromEntries(form);
+  const service = session.supabase as any;
+  const mode = String(raw.mode ?? "");
+  const deleteId = z.string().uuid().safeParse(raw.id);
+
+  if (mode === "delete") {
+    if (!deleteId.success) return redirect("error", "Invalid sponsor.");
+    const { data: before, error: readError } = await service.from("sponsors").select("*").eq("id", deleteId.data).maybeSingle();
+    if (readError) {
+      console.error("sponsor database read failed", { code: readError.code, message: readError.message, table: "sponsors", id: deleteId.data });
+      return redirect("error", "Sponsor details could not be checked.");
+    }
+    if (!before) return redirect("error", "Sponsor not found.");
+    const { error } = await service.from("sponsors").delete().eq("id", deleteId.data);
+    if (error) return redirect("error", "Sponsor could not be deleted.");
+    if (before.logo_object_key) await deleteR2Object(getPublicMediaBucket(context), before.logo_object_key, "sponsor logo");
+    await writeAdminAudit(context, {
+      actor_id: session.user.id,
+      action: "sponsor.deleted",
+      entity_type: "sponsor",
+      entity_id: deleteId.data,
+      before_state: before,
+      correlation_id: correlationId
+    });
+    return redirect("success", "Sponsor deleted.");
+  }
+
   const parsed = schema.safeParse(raw);
   if (!parsed.success) return redirect("error", parsed.error.issues[0]?.message ?? "Check the sponsor details.");
 
-  const service = session.supabase as any;
   const values = parsed.data;
   const id = values.id ?? crypto.randomUUID();
   const { data: before, error: readError } = await service.from("sponsors").select("*").eq("id", id).maybeSingle();
   if (readError) {
     console.error("sponsor database read failed", { code: readError.code, message: readError.message, table: "sponsors", id });
     return redirect("error", "Sponsor details could not be checked.");
-  }
-
-  if (values.mode === "delete") {
-    if (!before) return redirect("error", "Sponsor not found.");
-    const { error } = await service.from("sponsors").delete().eq("id", id);
-    if (!error && before.logo_object_key) await deleteR2Object(getPublicMediaBucket(context), before.logo_object_key, "sponsor logo");
-    if (!error) {
-      const { error: auditError } = await service.from("audit_logs").insert({ actor_id: session.user.id, action: "sponsor.deleted", entity_type: "sponsor", entity_id: id, before_state: before });
-      if (auditError) console.error("sponsor audit insert failed", { code: auditError.code, message: auditError.message, action: "sponsor.deleted", id });
-    }
-    return redirect(error ? "error" : "success", error ? "Sponsor could not be deleted." : "Sponsor deleted.");
   }
 
   const file = getUploadedFile(form.get("logo"));
@@ -68,7 +85,7 @@ export const POST: APIRoute = async (context) => {
   const bucket = getPublicMediaBucket(context);
   if (file) {
     if (!bucket) return redirect("error", "Image uploads are not configured. Save the sponsor without a logo.");
-    const validation = await validatePublicImage(file, context, { maxBytes: 5_242_880, maxWidth: 1600, maxHeight: 1600 });
+    const validation = await validatePublicImage(file, context, { maxBytes: 5_242_880, maxWidth: 4000, maxHeight: 4000 });
     if (!validation.ok) return redirect("error", validation.error);
     uploadedKey = sponsorLogoObjectKey(id, file.type);
     try {

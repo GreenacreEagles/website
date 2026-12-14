@@ -1,23 +1,25 @@
 ---
-import { site } from "@data/site";
+import { site as fallbackSite } from "@data/site";
 
 interface Props {
   title: string;
   intro: string;
   intent?: string;
   enquiryType?: string;
+  contactEmail?: string;
 }
 
-const { title, intro, intent = "Club enquiry", enquiryType = "" } = Astro.props;
+const { title, intro, intent = "Club enquiry", enquiryType = "", contactEmail = fallbackSite.contactEmail } = Astro.props;
 const categories = [
-  ["registrations", "Registrations"], ["teams", "Teams"],
-  ["sponsorship", "Sponsorship"], ["canteen", "Canteen"], ["merchandise", "Club merchandise"],
+  ["registrations", "Registrations"],
+  ["sponsorship", "Sponsorship"],
+  ["events", "Events"],
   ["general", "General enquiry"]
 ];
 const selectedType = categories.some(([value]) => value === enquiryType) ? enquiryType : "general";
 ---
 
-<form class="surface grid min-w-0 gap-5 p-5 md:p-7" method="post" action={`mailto:${site.contactEmail}?subject=${encodeURIComponent(intent)}`} enctype="text/plain">
+<form class="surface grid min-w-0 gap-5 p-5 md:p-7" method="post" action={`mailto:${contactEmail}?subject=${encodeURIComponent(intent)}`} enctype="text/plain">
   <div>
     <h2 class="panel-title">{title}</h2>
     <p class="mt-3 text-base leading-7 text-eagles-ink/70">{intro}</p>

@@ -14,7 +14,10 @@ const sections = sectionsFor(session);
 const links = admin && sections.length
   ? [{ label: "Overview", href: "/admin/" }, ...sections]
   : admin ? [] : [{ label: "Club calendar", href: "/events/" }, { label: "My events", href: "/portal/events/" }];
-const active = (href: string) => path === href || (href === "/admin/events/" && (path.startsWith(href) || path === "/admin/event-tickets/"));
+const active = (href: string) =>
+  path === href ||
+  (href === "/admin/events/" && (path.startsWith(href) || path === "/admin/event-tickets/")) ||
+  (href === "/admin/users/" && path.startsWith("/admin/users/"));
 ---
 <!doctype html>
 <html lang="en-AU">

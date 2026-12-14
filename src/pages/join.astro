@@ -1,21 +1,29 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import ButtonLink from "@components/ButtonLink.astro";
-import FormPanel from "@components/FormPanel.astro";
 import Icon from "@components/Icon.astro";
+import SafeMarkdown from "@components/SafeMarkdown.astro";
 import SectionHeading from "@components/SectionHeading.astro";
+import { resolvePublicSite } from "@lib/site-settings";
 
-export const prerender = true;
+export const prerender = false;
+const site = await resolvePublicSite();
+const interestHref = site.expressionOfInterestUrl || `mailto:${site.contactEmail}?subject=${encodeURIComponent("Expression of interest")}`;
 ---
 
-<BaseLayout title="Join or Register" description="Register interest to play, join a Greenacre Eagles FC team, or connect with the club.">
+<BaseLayout title="Join or Register" description={`Register interest to play with ${site.name}.`}>
   <section class="section-pad bg-eagles-mist text-eagles-ink">
     <div class="section-shell grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
       <div>
         <p class="text-sm font-black uppercase text-eagles-green">Join the club</p>
         <h1 class="mt-4 page-title">Pull on green, black, and white</h1>
-        <p class="mt-6 text-xl leading-9 text-eagles-ink/75">Players and families can register interest for MiniRoos, juniors, youth teams, and senior football.</p>
-        <div class="mt-8"><ButtonLink href="/teams/" variant="secondary">View teams</ButtonLink></div>
+        <div class="mt-6 text-xl leading-9 text-eagles-ink/75">
+          <SafeMarkdown content={site.joinSummary} />
+        </div>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <ButtonLink href={site.registrationUrl}>Register on PlayFootball</ButtonLink>
+          <ButtonLink href={interestHref} variant="secondary">Expression of interest</ButtonLink>
+        </div>
       </div>
       <img src="/media/photos/508338727_18345027943095212_4785406490655999984_n.jpg" alt="" class="aspect-[4/3] max-h-[28rem] w-full object-cover shadow-match-card lg:aspect-auto lg:h-full lg:min-h-0" style="border-radius:8px" />
     </div>
@@ -23,9 +31,9 @@ export const prerender = true;
   <section class="section-pad bg-white">
     <div class="section-shell grid gap-10 lg:grid-cols-[.9fr_1.1fr]">
       <div>
-        <SectionHeading eyebrow="Pathway" title="Register interest" intro="Send your interest and the club will guide you toward the right team, training night, and registration steps." />
+        <SectionHeading eyebrow="Pathway" title="How registration works" intro="Use the official PlayFootball registration link, or contact the club if you need help choosing an age group." />
         <div class="mt-8 grid gap-4">
-          {["Choose the team or age group that fits", "Send an expression of interest", "The club confirms training and registration details"].map((step) => (
+          {["Open the club registration link", "Create or sign in to a Football Account", "Choose the right product for your age group", "Contact the club if you need guidance"].map((step) => (
             <div class="flex gap-3 border border-eagles-line bg-eagles-mist p-4" style="border-radius:8px">
               <Icon name="checkCircle" class="mt-1 h-5 w-5 shrink-0 text-eagles-green" />
               <p class="font-bold text-eagles-ink">{step}</p>
@@ -33,8 +41,12 @@ export const prerender = true;
           ))}
         </div>
       </div>
-      <FormPanel title="Register interest" intro="Send player, parent, and team details so the club can follow up." intent="Player registration interest" />
+      <div class="surface grid gap-5 p-6">
+        <h2 class="card-title">Need help?</h2>
+        <p class="text-eagles-ink/70">Email the club and include the player's age group and preferred contact number.</p>
+        <a class="font-black text-eagles-green" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+        <ButtonLink href="/contact/">Contact page</ButtonLink>
+      </div>
     </div>
   </section>
 </BaseLayout>
-

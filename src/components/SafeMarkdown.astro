@@ -1,0 +1,11 @@
+---
+import { renderSafeMarkdown } from "@lib/markdown";
+
+interface Props {
+  content?: string | null;
+  class?: string;
+}
+const { content = "", class: className = "" } = Astro.props;
+const html = renderSafeMarkdown(content);
+---
+{html && <div class:list={["safe-markdown", className]} set:html={html} />}

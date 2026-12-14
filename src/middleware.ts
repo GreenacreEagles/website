@@ -1,5 +1,6 @@
 ﻿import { isWebsiteAdminPage } from "@data/website-admin";
 import { defineMiddleware } from "astro:middleware";
+import { isInactiveAdminApi, isInactivePortalApi, isInactivePublicPath } from "@lib/active-features";
 import { formatServerTimings, recordServerTiming } from "@lib/server-timing";
 import { getConfiguredSiteOrigin } from "@lib/site-url";
 import { PRIVATE_NO_STORE, isPublicCacheablePath, maybeMatchEdgeCache, maybeStoreEdgeCache, requestHasAuthCookies, resolveCacheControl } from "@lib/cache";
@@ -56,6 +57,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   if (/^\/portal\/.+/.test(pathname) && !/^\/portal\/events(?:\/|$)/.test(pathname)) {
     return redirectResponse("/portal/", 302, isHttps);
+  }
+  if (isInactivePublicPath(pathname)) {
+    return redirectResponse("/", 302, isHttps);
+  }
+  if (isInactiveAdminApi(pathname) || isInactivePortalApi(pathname)) {
+    return applySecurityHeaders(Response.json(
+      { error: "This module is temporarily unavailable." },
+      { status: 404, headers: { "Cache-Control": "private, no-store" } }
+    ), isHttps);
   }
 
   if (isApiRequest && pathname.length > 5 && pathname.endsWith("/")) {

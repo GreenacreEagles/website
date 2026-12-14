@@ -8,6 +8,7 @@ import {
   fetchPublicArticleBySlug,
   markdownArticle,
 } from "@lib/public-content";
+import SafeMarkdown from "@components/SafeMarkdown.astro";
 
 const slug = Astro.params.slug ?? "";
 const dbArticle = await fetchPublicArticleBySlug(slug);
@@ -25,11 +26,6 @@ if (!dbArticle && !markdownMatch) {
 const article = dbArticle ?? markdownArticle(markdownMatch!);
 const rendered = markdownMatch ? await render(markdownMatch) : null;
 const Content = rendered?.Content;
-
-const paragraphs = article.body
-  .split(/\n{2,}/)
-  .map((item) => item.trim())
-  .filter(Boolean);
 
 export const prerender = false;
 ---
@@ -56,7 +52,7 @@ export const prerender = false;
         {
           Content
             ? <Content />
-            : paragraphs.map((paragraph) => <p>{paragraph}</p>)
+            : <SafeMarkdown content={article.body} />
         }
       </div>
 

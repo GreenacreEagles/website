@@ -1,6 +1,17 @@
 ---
 import LogoLockup from "@components/LogoLockup.astro";
-import { publicNav, site } from "@data/site";
+import { publicNav, site as fallbackSite } from "@data/site";
+
+interface Props {
+  site?: typeof fallbackSite & {
+    contactEmail: string;
+    homeGround: string;
+    location: string;
+    socials: Array<{ label: string; href: string }>;
+    registrationUrl: string;
+  };
+}
+const { site = fallbackSite } = Astro.props;
 ---
 <footer class="brochure-footer">
   <div class="section-shell">
@@ -10,6 +21,9 @@ import { publicNav, site } from "@data/site";
       <nav aria-label="Footer navigation">
         {publicNav.map(link => <a href={link.href}>{link.label}</a>)}
         <a href={site.registrationUrl}>Join now ↗</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+        <a href="/social/">Social</a>
       </nav>
       <div class="footer-social">{site.socials.map(link => <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>
     </div>
@@ -17,7 +31,7 @@ import { publicNav, site } from "@data/site";
       <p>© {new Date().getFullYear()} {site.name}</p>
       <div class="footer-utilities">
         <a href="/login/?returnTo=%2Fadmin%2F">Admin sign in</a>
-        <a href="https://guveta.com" target="_blank" rel="noopener noreferrer">Website by Guveta</a>
+        <a href="https://www.instagram.com/asaadelmusty/" target="_blank" rel="noopener noreferrer">Website by Asaad El Musty</a>
       </div>
     </div>
   </div>

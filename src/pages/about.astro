@@ -1,24 +1,24 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import ButtonLink from "@components/ButtonLink.astro";
-import Icon from "@components/Icon.astro";
-import SectionHeading from "@components/SectionHeading.astro";
-import { site } from "@data/site";
+import SafeMarkdown from "@components/SafeMarkdown.astro";
+import { resolvePublicSite } from "@lib/site-settings";
 
-export const prerender = true;
+export const prerender = false;
+const site = await resolvePublicSite();
 ---
 
-<BaseLayout title="About" description="Learn about Greenacre Eagles FC, a proud community football club in the Bankstown District Amateur Football Association.">
+<BaseLayout title="About" description={`Learn about ${site.name}, a proud community football club in the ${site.association}.`}>
   <section class="about-lead bg-eagles-mist text-eagles-ink">
     <div class="section-shell grid min-w-0 gap-8 py-10 md:py-12 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:items-center lg:py-14">
       <div class="min-w-0">
         <p class="text-sm font-black uppercase text-eagles-green">{site.location}</p>
         <h1 class="mt-3 page-title">About the Eagles</h1>
-        <p class="mt-4 text-base leading-7 text-eagles-ink/75 sm:text-lg sm:leading-8">
-          Greenacre Eagles FC is a community football club built around local pride, player development, family involvement, and competitive ambition.
-        </p>
+        <div class="mt-4 text-base leading-7 text-eagles-ink/75 sm:text-lg sm:leading-8">
+          <SafeMarkdown content={site.aboutSummary} />
+        </div>
         <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="/teams/">View teams</ButtonLink>
+          <ButtonLink href={site.registrationUrl}>Join now</ButtonLink>
           <ButtonLink href="/contact/" variant="secondary">Contact the club</ButtonLink>
         </div>
       </div>
@@ -28,28 +28,19 @@ export const prerender = true;
 
   <section class="section-pad bg-white">
     <div class="section-shell grid gap-12 lg:grid-cols-[.8fr_1.2fr]">
-      <SectionHeading eyebrow="Club story" title="A Greenacre club with big football standards" intro="The Eagles bring local players, families, volunteers, and supporters together through football every week." />
+      <div>
+        <p class="eyebrow text-eagles-green">Club story</p>
+        <h2 class="section-title mt-2">A Greenacre club with big football standards</h2>
+        <p class="mt-4 text-eagles-ink/70">{site.tagline}</p>
+      </div>
       <div class="grid gap-6 text-lg leading-8 text-eagles-ink/70">
         <p>
           The Eagles represent Greenacre within BDAFA and give local players a place to compete, learn, and belong. The club colours of green, black, and white carry a simple message: pride in place and respect for the game.
         </p>
         <p>
-          After a District League premiership and promotion into the Bankstown Premier League, the club is focused on competing with pride and keeping its community close.
+          Home matches and training take place at {site.homeGround}. Families, volunteers and supporters keep the club running every week.
         </p>
       </div>
     </div>
   </section>
-
-  <section class="section-pad bg-eagles-mist">
-    <div class="section-shell">
-      <SectionHeading eyebrow="Values" title="What the club stands for" intro="The Eagles are built on effort, respect, family support, and pride in the local area." />
-      <div class="tile-grid mt-10">
-        <article class="surface p-5"><Icon name="trophy" class="h-8 w-8 text-eagles-green" /><h2 class="mt-4 card-title">Ambition</h2><p class="mt-3 text-sm leading-6 text-eagles-ink/70">Compete with standards and prepare players for bigger moments.</p></article>
-        <article class="surface p-5"><Icon name="users" class="h-8 w-8 text-eagles-green" /><h2 class="mt-4 card-title">Belonging</h2><p class="mt-3 text-sm leading-6 text-eagles-ink/70">Make families and players feel welcome across every age group.</p></article>
-        <article class="surface p-5"><Icon name="heartHandshake" class="h-8 w-8 text-eagles-green" /><h2 class="mt-4 card-title">Service</h2><p class="mt-3 text-sm leading-6 text-eagles-ink/70">Celebrate the volunteers and sponsors who keep the club moving.</p></article>
-        <article class="surface p-5"><Icon name="shield" class="h-8 w-8 text-eagles-green" /><h2 class="mt-4 card-title">Pride</h2><p class="mt-3 text-sm leading-6 text-eagles-ink/70">Represent Greenacre with respect, effort, and connection.</p></article>
-      </div>
-    </div>
-  </section>
 </BaseLayout>
-

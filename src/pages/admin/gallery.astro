@@ -12,7 +12,7 @@ import { formatDateTime } from "@lib/format";
 import { getMediaCapabilities, getPublicMediaUrl } from "@lib/media";
 
 export const prerender = false;
-const session = await requirePermission(Astro, ["content.manage"]);
+const session = await requirePermission(Astro, ["gallery.manage", "content.manage"]);
 if (!session) return Astro.redirect("/login/");
 const media = getMediaCapabilities(Astro);
 const uploadsReady = media.publicMediaConfigured && media.publicMediaDeliveryConfigured;

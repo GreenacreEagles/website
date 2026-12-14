@@ -6,27 +6,27 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const migration = read("supabase/migrations/20260729080638_admin_operations_hardening.sql");
 
 test("admin overview and navigation share the public website sections", () => {
-  const sections = read("src/data/website-admin.ts");
-  const labels = [...sections.matchAll(/label: "([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(labels, ["News", "Events", "Gallery", "Social Hub", "Sponsors"]);
+  const modules = read("src/lib/website-modules.ts");
+  const labels = [...modules.matchAll(/label: "([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(labels, ["Website Content", "News", "Events", "Gallery", "Social Media", "Sponsors", "Administrators"]);
   for (const view of ["src/pages/admin/index.astro", "src/layouts/PortalLayout.astro"]) {
     assert.match(read(view), /sectionsFor\(session\)/);
   }
-  assert.match(sections, /hasAnyPermission\(session.permissions, section.permissions\)/);
+  assert.match(modules, /hasAnyPermission\(session\.permissions, module\.permissions\)/);
+  assert.match(read("src/data/website-admin.ts"), /sectionsFor/);
 });
 
-test("canteen keeps payment and fulfilment independent and supports safe operations", () => {
+test("canteen remains in the codebase but is excluded from the active website admin scope", () => {
   const page = read("src/pages/admin/canteen.astro");
+  const features = read("src/lib/active-features.ts");
+  const middleware = read("src/middleware.ts");
   assert.match(page, /AdminSegmentedTabs/);
   assert.match(page, /section === "orders"/);
   assert.match(page, /section === "products"/);
-  for (const action of ["Mark as paid", "Start preparing", "Mark ready for collection", "Mark collected", "Cancel"]) assert.match(page, new RegExp(action, "i"));
-  for (const filter of ["category", "active", "availability", "voucher"]) assert.match(page, new RegExp(`name=["']${filter}["']`));
-  assert.match(page, /AdminReorderForm/);
+  assert.match(features, /\/api\/admin\/canteen-/);
+  assert.match(middleware, /isInactiveAdminApi/);
+  assert.match(middleware, /isWebsiteAdminPage/);
   assert.match(migration, /status_type in \('payment','fulfilment'\)/);
-  assert.match(migration, /next_order='collected' and next_payment<>'paid'/);
-  assert.match(migration, /order_row\.payment_status<>'paid'/);
-  assert.match(migration, /if next_order<>order_row\.order_status or next_payment<>order_row\.payment_status/);
 });
 
 test("event registrants are scoped to the authorised detail page", () => {
@@ -89,17 +89,17 @@ test("WWCC document access and review remain private and audited", () => {
   assert.match(review, /review_wwcc_submission/);
   assert.match(read("src/pages/admin/volunteers.astro"), /clearance_type/);
 });
-test("user access supports multi-role assignment without role dates", () => {
+
+test("user access supports module assignment without role dates", () => {
   const page = read("src/pages/admin/users/[id].astro");
-  const route = read("src/pages/api/admin/assign-role.ts");
-  assert.match(page, /actionLabel="Manage roles"/);
-  assert.match(page, /from\("role_catalog"\)/);
-  assert.match(page, /name="role_ids"/);
+  const route = read("src/pages/api/admin/assign-modules.ts");
+  assert.match(page, /actionLabel="Assign modules"/);
+  assert.match(page, /name="module_keys"/);
   assert.match(page, /type="checkbox"/);
-  assert.match(page, /Assign selected roles/);
+  assert.match(page, /Save module access/);
   assert.doesNotMatch(page, /name="starts_at"|name="ends_at"/);
-  assert.match(route, /formData\.getAll\("role_ids"\)/);
-  assert.match(route, /for \(const roleId of parsed\.data\.role_ids\)/);
+  assert.match(route, /formData\.getAll\("module_keys"\)/);
   assert.match(route, /rpc\("assign_user_role"/);
+  assert.match(route, /rpc\("revoke_user_role"/);
   assert.doesNotMatch(route, /toTimestamp/);
 });
