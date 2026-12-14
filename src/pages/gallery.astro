@@ -1,7 +1,7 @@
 ﻿---
 import { getCollection } from "astro:content";
 import BaseLayout from "@layouts/BaseLayout.astro";
-import SectionHeading from "@components/SectionHeading.astro";
+import BrochureHeading from "@components/BrochureHeading.astro";
 import { newestFirst } from "@lib/content";
 import { fetchPublicGallery, type PublicGalleryAlbum } from "@lib/public-gallery";
 
@@ -19,21 +19,20 @@ const albums = published.length > 0 ? published : markdownAlbums;
 ---
 
 <BaseLayout title="Gallery" description="Photos from Greenacre Eagles FC match days, training and club life.">
-  <section class="section-pad bg-white">
-    <div class="section-shell">
-      <SectionHeading eyebrow="Gallery" title="Club photos" intro="Open a moment to look through the photos." />
+  <BrochureHeading title="Club gallery." intro="Match days, training nights and life around Allum Park. Select an album to see the photos." />
+  <section class="gallery-edition"><div class="section-shell">
       {albums.length === 0 ? (
-        <p class="mt-10 text-base leading-7 text-eagles-ink/70">Club photos will appear here.</p>
+        <p class="mt-10 text-base leading-7 text-white/80">Club photos will appear here.</p>
       ) : (
-        <div class="tile-grid mt-10">
+        <div class="album-spread">
           {albums.map((album) => {
             const cover = album.photos[0];
             return (
-              <button class="surface block w-full overflow-hidden text-left" type="button" data-gallery-open={album.id}>
+              <button class="album-cover" type="button" data-gallery-open={album.id}>
                 <img src={cover.url} alt="" class="aspect-[16/10] w-full object-cover" loading="lazy" />
-                <div class="p-5">
-                  <p class="text-sm font-black text-eagles-green">{album.photos.length === 1 ? "1 photo" : `${album.photos.length} photos`}</p>
-                  <h2 class="mt-2 card-title">{album.title}</h2>
+                <div class="album-caption">
+                  <p class="album-count">{album.photos.length === 1 ? "1 photo" : `${album.photos.length} photos`}</p>
+                  <h2 class="album-name">{album.title}</h2>
                 </div>
               </button>
             );
@@ -52,7 +51,7 @@ const albums = published.length > 0 ? published : markdownAlbums;
         <div class="gallery-track min-h-0" tabindex="0" aria-label={`${album.title} photos`} data-gallery-track>
           {album.photos.map((photo) => (
             <figure class="flex items-center justify-center p-3 sm:p-5">
-              <img src={photo.url} alt={photo.alt} class="max-h-[min(68dvh,40rem)] w-full object-contain" />
+              <img loading="lazy" src={photo.url} alt={photo.alt} class="max-h-[min(68dvh,40rem)] w-full object-contain" />
             </figure>
           ))}
         </div>

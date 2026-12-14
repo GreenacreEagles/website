@@ -1,16 +1,17 @@
 ---
 interface Props {
+  as?: "h1" | "h2";
   eyebrow?: string;
   title: string;
   intro?: string;
   align?: "left" | "center";
 }
 
-const { eyebrow, title, intro, align = "left" } = Astro.props;
+const { as: Heading = "h2", eyebrow, title, intro, align = "left" } = Astro.props;
 ---
 
 <div class:list={["max-w-3xl min-w-0", align === "center" && "mx-auto text-center"]}>
   {eyebrow && <p class="eyebrow">{eyebrow}</p>}
-  <h2 class="section-title mt-3 text-eagles-ink">{title}</h2>
+  <Heading class:list={[Heading === "h1" ? "page-title" : "section-title", "mt-3 text-eagles-ink"]}>{title}</Heading>
   {intro && <p class="mt-3 text-base leading-7 text-eagles-ink/70 md:mt-4 md:text-lg md:leading-8">{intro}</p>}
 </div>

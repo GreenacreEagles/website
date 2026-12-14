@@ -1,0 +1,20 @@
+---
+import "../styles/brochure-pages.css";
+interface Props {
+  title: string;
+  intro: string;
+  photo?: string;
+  alt?: string;
+}
+const { title, intro, photo, alt = "" } = Astro.props;
+---
+<header class="brochure-heading">
+  <div class="section-shell brochure-heading-inner">
+    <div>
+      <h1>{title}</h1>
+      <p>{intro}</p>
+      <slot />
+    </div>
+    {photo && <img class="heading-photo" src={photo} alt={alt} width="800" height="530" />}
+  </div>
+</header>

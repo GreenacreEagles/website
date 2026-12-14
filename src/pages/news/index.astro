@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import NewsCard from "@components/NewsCard.astro";
-import SectionHeading from "@components/SectionHeading.astro";
+import BrochureHeading from "@components/BrochureHeading.astro";
 import { newestFirst } from "@lib/content";
 import { fetchPublicArticles, markdownArticle } from "@lib/public-content";
 import { PAGE_BOUNDS, clampLimit, clampOffset } from "@lib/pagination";
@@ -29,24 +29,16 @@ export const prerender = false;
   title="News"
   description="Latest Greenacre Eagles FC news, announcements, updates, and community stories."
 >
-  <section class="section-pad bg-white">
-    <div class="section-shell">
-      <SectionHeading
-        eyebrow="Newsroom"
-        title="Latest club news"
-        intro="Stay connected with the latest news, announcements and stories from across Greenacre Eagles Football Club."
-      />
-
-      <div class="tile-grid mt-10">
-        {articles.map((article) => <NewsCard article={article} />)}
-      </div>
-
+  <BrochureHeading title="Club news." intro="News and stories from Greenacre Eagles." />
+  <section class="section-shell publication-list">
+    {articles.length ? <div class="press-list">
+      {articles.map((article, i) => <NewsCard article={article} featured={i === 0 && offset === 0} />)}
+    </div> : <p>There are no articles on this page.</p>}
       {(hasPrev || hasNext) && (
         <div class="mt-10 flex items-center justify-between gap-3">
-          <a class:list={["focus-ring inline-flex min-h-11 items-center rounded-lg border border-eagles-line px-4 py-2 text-sm font-black", !hasPrev && "pointer-events-none opacity-40"]} href={pageLink(offset - limit)} aria-disabled={!hasPrev}>Previous</a>
-          <a class:list={["focus-ring inline-flex min-h-11 items-center rounded-lg border border-eagles-line px-4 py-2 text-sm font-black", !hasNext && "pointer-events-none opacity-40"]} href={pageLink(offset + limit)} aria-disabled={!hasNext}>Next</a>
+          <a class:list={["focus-ring inline-flex min-h-11 items-center rounded-lg border border-eagles-line px-4 py-2 text-sm font-black", !hasPrev && "pointer-events-none opacity-40"]} href={hasPrev ? pageLink(offset - limit) : undefined} aria-disabled={!hasPrev}>Previous</a>
+          <a class:list={["focus-ring inline-flex min-h-11 items-center rounded-lg border border-eagles-line px-4 py-2 text-sm font-black", !hasNext && "pointer-events-none opacity-40"]} href={hasNext ? pageLink(offset + limit) : undefined} aria-disabled={!hasNext}>Next</a>
         </div>
       )}
-    </div>
   </section>
 </BaseLayout>

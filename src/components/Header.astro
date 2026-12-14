@@ -1,100 +1,39 @@
 ---
+import { publicNav, site } from "@data/site";
 import LogoLockup from "@components/LogoLockup.astro";
 import Icon from "@components/Icon.astro";
-
-const navItems = [
-  { href: "/", label: "Home" },
-  { href: "/about/", label: "About" },
-  { href: "/teams/", label: "Teams" },
-  { href: "/news/", label: "News" },
-  { href: "/social/", label: "Follow us" },
-  { href: "/events/", label: "Events" },
-  { href: "/canteen/", label: "Canteen" },
-  { href: "/merchandise/", label: "Merchandise" },
-  { href: "/sponsors/", label: "Sponsors" },
-  { href: "/contact/", label: "Contact" }
-];
-
-const currentPath = Astro.url.pathname;
+const path = Astro.url.pathname.replace(/\/$/, "") + "/";
+const current = (href: string) => (href === "/" ? path === href : path.startsWith(href)) ? "page" : undefined;
 ---
-
-<header class="sticky top-0 z-50 border-b border-eagles-line/80 bg-white/95 shadow-sm backdrop-blur">
-  <div class="header-shell min-h-[4.5rem]">
-    <LogoLockup tone="dark" />
-    <nav class="hidden min-w-0 flex-1 items-center justify-end gap-0.5 2xl:flex" aria-label="Primary navigation">
-      {
-        navItems.map((item) => (
-          <a
-            class="nav-link"
-            href={item.href}
-            aria-current={currentPath === item.href ? "page" : undefined}
-          >
-            {item.label}
-          </a>
-        ))
-      }
-      <a
-        href="/portal/"
-        class="focus-ring ml-2 inline-flex shrink-0 items-center gap-2 whitespace-nowrap bg-eagles-pine px-3.5 py-2.5 text-sm font-black text-white hover:bg-eagles-ink"
-        style="border-radius:8px"
-      >
-        Sign in
-      </a>
+<header class="brochure-header" data-club-header>
+  <div class="section-shell brochure-bar">
+    <LogoLockup mark />
+    <nav class="wide-nav" aria-label="Primary navigation">
+      {publicNav.map(link => <a href={link.href} aria-current={current(link.href)}>{link.label}</a>)}
     </nav>
-    <button
-      class="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center border border-eagles-line text-eagles-ink hover:border-eagles-green hover:bg-eagles-mist 2xl:hidden"
-      style="border-radius:8px"
-      type="button"
-      aria-label="Open navigation"
-      aria-expanded="false"
-      data-menu-toggle
-    >
-      <span data-menu-open-icon><Icon name="menu" class="h-5 w-5" /></span>
-      <span class="hidden" data-menu-close-icon><Icon name="x" class="h-5 w-5" /></span>
-    </button>
+    <a class="join-button" href={site.registrationUrl}>Join now <Icon name="arrowUpRight" class="h-4 w-4" /></a>
+    <details class="compact-nav">
+      <summary aria-label="Navigation menu"><Icon name="menu" class="h-5 w-5" /></summary>
+      <nav aria-label="Mobile navigation">
+        {publicNav.map(link => <a href={link.href} aria-current={current(link.href)}>{link.label}</a>)}
+      </nav>
+    </details>
   </div>
-  <nav class="hidden border-t border-eagles-line bg-white 2xl:hidden" data-mobile-menu aria-label="Mobile navigation">
-    <div class="section-shell flex flex-wrap items-center gap-2 py-3">
-      {
-        navItems.map((item) => (
-          <a
-            class="nav-link min-h-11"
-            href={item.href}
-            aria-current={currentPath === item.href ? "page" : undefined}
-          >
-            {item.label}
-          </a>
-        ))
-      }
-      <a class="focus-ring inline-flex min-h-11 items-center bg-eagles-pine px-4 py-2 text-sm font-black text-white hover:bg-eagles-ink" style="border-radius:8px" href="/portal/">
-        Sign in
-      </a>
-    </div>
-  </nav>
 </header>
-
 <script>
-  const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
-  const menu = document.querySelector("[data-mobile-menu]");
-  const openIcon = document.querySelector("[data-menu-open-icon]");
-  const closeIcon = document.querySelector("[data-menu-close-icon]");
-
-  toggle?.addEventListener("click", () => {
-    const isOpen = toggle.getAttribute("aria-expanded") === "true";
-    toggle.setAttribute("aria-expanded", String(!isOpen));
-    toggle.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
-    menu?.classList.toggle("hidden", isOpen);
-    openIcon?.classList.toggle("hidden", !isOpen);
-    closeIcon?.classList.toggle("hidden", isOpen);
+  const header = document.querySelector("[data-club-header]");
+  const film = document.querySelector("[data-film]");
+  if (film && header && "IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => header.classList.toggle("over-hero", entry.isIntersecting)).observe(film);
+  }
+  const drawer = document.querySelector<HTMLDetailsElement>(".compact-nav");
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && drawer?.open) {
+      drawer.open = false;
+      drawer.querySelector("summary")?.focus();
+    }
   });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || toggle?.getAttribute("aria-expanded") !== "true") return;
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-label", "Open navigation");
-    menu?.classList.add("hidden");
-    openIcon?.classList.remove("hidden");
-    closeIcon?.classList.add("hidden");
-    toggle.focus();
+  document.addEventListener("click", event => {
+    if (drawer?.open && event.target instanceof Node && !drawer.contains(event.target)) drawer.open = false;
   });
 </script>

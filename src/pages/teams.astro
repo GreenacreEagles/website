@@ -13,7 +13,7 @@ const supabase = createSupabaseServerClient(Astro);
 const { activeTeamCount, teams } = await getPublicTeams(supabase, Astro);
 ---
 <BaseLayout title="Teams" description="Meet the active junior, youth and senior teams representing Greenacre Eagles FC.">
-  <section class="section-pad bg-eagles-mist text-eagles-ink">
+  <section class="club-masthead section-pad bg-eagles-mist text-eagles-ink">
     <div class="section-shell grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] lg:items-end xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
       <div class="min-w-0">
         <p class="eyebrow">Teams</p>

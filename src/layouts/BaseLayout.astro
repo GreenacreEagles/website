@@ -3,6 +3,7 @@ import Header from "@components/Header.astro";
 import Footer from "@components/Footer.astro";
 import { site } from "@data/site";
 import "../styles/global.css";
+import "../styles/club.css";
 
 interface Props {
   title?: string;
@@ -29,6 +30,7 @@ const imageUrl = new URL(image, Astro.site ?? "https://greenacreeaglesfc.com");
     <meta name="generator" content={Astro.generator} />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <link rel="icon" type="image/webp" href="/media/brand/greenacre-eagles-logo-112.webp" />
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#020403" />
     <meta property="og:title" content={pageTitle} />
@@ -38,9 +40,10 @@ const imageUrl = new URL(image, Astro.site ?? "https://greenacreeaglesfc.com");
     <meta property="og:image" content={imageUrl} />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
+  <body class="club-site" data-page={Astro.url.pathname.split("/")[1] || "home"}>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <Header />
-    <main>
+    <main id="main-content">
       <slot />
     </main>
     <Footer />

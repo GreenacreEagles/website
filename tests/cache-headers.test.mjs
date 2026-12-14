@@ -35,11 +35,11 @@ test("middleware imports and applies resolveCacheControl to every response", () 
 });
 
 test("middleware only stores anonymous, cookie-free responses in the edge cache, never private ones", () => {
-  assert.match(middleware, /if \(!hasSetCookie && cacheControl && cacheControl !== PRIVATE_NO_STORE\) \{/);
+  assert.match(middleware, /if \(!context\.isPrerendered && !hasSetCookie && cacheControl && cacheControl !== PRIVATE_NO_STORE\) \{/);
   assert.match(middleware, /await maybeStoreEdgeCache\(context\.request, response, pathname\);/);
 });
 
 test("middleware checks isPublicCacheablePath and requestHasAuthCookies before ever attempting an edge cache read", () => {
-  assert.match(middleware, /const cacheEligible = context\.request\.method === "GET" && isPublicCacheablePath\(pathname\) && !requestHasAuthCookies\(context\.request\);/);
+  assert.match(middleware, /const cacheEligible = !context\.isPrerendered && context\.request\.method === "GET" && isPublicCacheablePath\(pathname\) && !requestHasAuthCookies\(context\.request\);/);
   assert.match(middleware, /if \(cacheEligible\) \{/);
 });

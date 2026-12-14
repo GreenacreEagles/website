@@ -1,0 +1,29 @@
+<div class="presentation-player">
+  <video controls playsinline muted loop preload="none" width="648" height="1080"
+    poster="/media/film/presentation/poster.webp" aria-label="Greenacre Eagles presentation day">
+    <source src="/media/film/presentation/club-presentation.mp4" type="video/mp4" />
+  </video>
+</div>
+
+<script>
+  const video = document.querySelector<HTMLVideoElement>(".presentation-player video");
+  if (video) {
+    video.defaultPlaybackRate = 1.5;
+    video.playbackRate = video.defaultPlaybackRate;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    // Start once when visible. The native controls own subsequent play/pause decisions.
+    if ("IntersectionObserver" in window && !motion.matches && !connection?.saveData) {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        if (!motion.matches) video.play().catch(() => {});
+      }, { threshold: .25 });
+      observer.observe(video);
+      video.addEventListener("play", () => observer.disconnect(), { once: true });
+    }
+    motion.addEventListener("change", () => {
+      if (motion.matches) video.pause();
+    });
+  }
+</script>

@@ -1,0 +1,221 @@
+@font-face {
+  font-family: "Barlow Condensed Black";
+  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+.cinema {
+  position: relative;
+  color: white;
+  background: #080c09;
+}
+.cinema { isolation: isolate; }
+.cinema-content { position: relative; }
+.cinema-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  height: 100svh;
+  padding-top: var(--bar-height);
+  overflow: hidden;
+  isolation: isolate;
+}
+.cinema-stage::before {
+  content: "";
+  position: absolute;
+  inset: -2rem;
+  z-index: -1;
+  background: #080c09;
+  filter: blur(40px) brightness(.28);
+}
+.cinema-screen {
+  position: relative;
+  width: min(100%, calc((100svh - var(--bar-height)) * 1.77778));
+  height: min(calc(100svh - var(--bar-height)), 96vw);
+}
+.cinema-screen :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+.cinema-screen canvas { opacity: 0; }
+.decoded .cinema-screen canvas { opacity: 1; }
+.cinema-skip {
+  position: absolute;
+  bottom: 1rem;
+  left: max(1rem, calc((100vw - 76rem) / 2));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #ffffff85;
+  border-radius: 50%;
+  background: #080c09b8;
+  color: white;
+}
+.community {
+  scroll-margin-top: var(--bar-height);
+  background: linear-gradient(0deg, #080c09eb, #080c09a8);
+  color: var(--paper);
+  padding-block: clamp(4rem,10vw,10rem);
+}
+.club-site[data-page=home] main :is(h1,h2) {
+  font-size: clamp(3.4rem,8vw,8.5rem);
+  font-family: "Barlow Condensed Black", var(--display);
+  font-weight: 900;
+  line-height: .87;
+  text-transform: uppercase;
+  letter-spacing: -.035em;
+}
+.club-site .community h1 { font-size: clamp(3.5rem,12vw,12rem); }
+.community h1 span { color: #85d2b6; }
+.editorial {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem,6vw,6rem);
+  padding-block: clamp(3rem,8vw,8rem);
+}
+.story-image { overflow: hidden; }
+.story-image img { width: 100%; aspect-ratio: 3/2; object-fit: cover; }
+.story-text p, .partner-heading p, .social-intro {
+  margin-top: 1.25rem;
+  max-width: 42ch;
+  font-size: clamp(1rem,1.4vw,1.2rem);
+  line-height: 1.65;
+}
+.registration {
+  background: var(--paper);
+  color: var(--ink);
+  border-block: 1px solid #cdd5cd;
+}
+.registration-inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
+  padding-block: clamp(1.5rem, 3vw, 2.75rem);
+}
+.social-team-photo {
+  margin-bottom: 1.25rem;
+  height: auto;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  object-position: center 38%;
+}
+.club-site[data-page=home] .registration h2 { font-size: clamp(2.6rem, 5vw, 5.25rem); }
+.registration p { margin-top: .5rem; }
+.registration .join-button { margin-left: auto; background: var(--pine); color: white; }
+.registration .join-button:hover { background: #075b43; }
+@media (max-width: 38rem) {
+  .registration-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .registration .join-button { margin-left: 0; justify-self: start; }
+}
+.social-desk, .partners { padding-block: clamp(3rem,7vw,7rem); }
+.profile-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 2rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #aebbb1;
+}
+.profile-list a, .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+.profile-list a:hover, .text-link:hover { text-decoration: underline; }
+.post-list { margin-top: 2rem; }
+.post-list a {
+  display: flex;
+  align-items: center;
+  gap: clamp(.8rem,3vw,3rem);
+  border-top: 1px solid #aebbb1;
+  padding-block: 1rem;
+}
+.post-list img { width: clamp(5rem,18vw,15rem); aspect-ratio: 4/3; object-fit: cover; }
+.post-list a > div { flex: 1; min-width: 0; }
+.post-list svg { flex: none; }
+.post-list small { text-transform: uppercase; font-weight: 800; color: #086346; }
+.post-list h3 { font-size: clamp(1.6rem,3vw,3rem); line-height: 1; overflow-wrap: anywhere; }
+.post-list p { margin-top: .5rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.partners { background: white; }
+.partner-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; }
+.partners .tile-grid { margin-top: 2rem; border-top: 1px solid #cbd2c8; padding-top: 1.5rem; }
+.partners .surface { border: 0; padding-inline: 0; }
+@media (min-width: 48rem) {
+  .editorial { grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr); }
+}
+
+/* The film stays on the viewport while each chapter moves past it. */
+.cinema:not(.scrub) .cinema-stage { position: relative; }
+
+
+.cinema-gesc .editorial { color: white; }
+.cinema-gesc .story-text { background: #08251af2; padding: clamp(1.5rem,4vw,3rem); }
+.cinema-gesc.scrub .cinema-content { padding-bottom: 160svh; }
+.cinema-presentation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .82fr);
+  align-items: start;
+  gap: clamp(1rem, 4vw, 5rem);
+  padding-inline: max(1rem, calc((100vw - 76rem) / 2));
+  background: var(--pine);
+}
+.presentation-player {
+  grid-area: 1 / 2;
+  position: sticky;
+  top: var(--bar-height);
+  padding-block: clamp(1rem, 3vw, 3rem);
+}
+.presentation-player video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100svh - var(--bar-height) - 4rem);
+  margin-inline: auto;
+}
+.cinema-presentation .cinema-content { grid-area: 1 / 1; min-width: 0; }
+.cinema-presentation .section-shell { padding-inline: 0; }
+.cinema-presentation .social-desk { padding-top: clamp(1rem, 3vw, 3rem); }
+.cinema-presentation .partners { background: transparent; }
+.cinema-presentation .post-list small { color: #a1dfc6; }
+.cinema-presentation .partner-heading { align-items: start; flex-direction: column; }
+.cinema-presentation .partners .surface { background: white; color: var(--ink); padding: 1.25rem; }
+@media (max-width: 47.99rem) {
+  .cinema-presentation { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 1rem; }
+  .cinema-presentation .cinema-content { display: contents; }
+  .cinema-presentation .social-desk { grid-row: 1; }
+  .presentation-player { position: static; grid-area: 2 / 1; padding: 0; }
+  .presentation-player video { max-height: 56svh; }
+  .cinema-presentation .partners { grid-row: 3; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .community h1, .story-text, .registration .section-shell, .social-desk h2,
+    .post-list a, .profile-list, .partner-heading, .partners .tile-grid,
+    .club-site[data-page=home] .footer-brand {
+      animation: editorial-entry linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 98%;
+    }
+    .story-image img {
+      animation: photo-entry linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 65%;
+    }
+    @keyframes editorial-entry {
+      from { transform: translateY(1.35rem); opacity: .55; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes photo-entry { from { transform: scale(1.06); } to { transform: scale(1); } }
+  }
+}

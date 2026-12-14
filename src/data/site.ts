@@ -6,7 +6,7 @@ export const site = {
   tagline: "Junior and senior football in Greenacre.",
   description:
     "Official website of Greenacre Eagles FC, competing in the Bankstown District Amateur Football Association.",
-  registrationUrl: "/join/",
+  registrationUrl: "https://registration.playfootball.com.au/participant/find-products?referrer_entity_id=74650",
 
   contactEmail: "contact@greenacreeaglesfc.com.au",
   homeGround: "Allum Park",
@@ -22,3 +22,11 @@ export const site = {
     { label: "Home ground", value: "Allum Park" }
   ]
 };
+
+export const publicNav = [
+  { href: "/", label: "Home" },
+  { href: "/news/", label: "News" },
+  { href: "/events/", label: "Events" },
+  { href: "/gallery/", label: "Gallery" },
+  { href: "/sponsors/", label: "Sponsors" }
+];

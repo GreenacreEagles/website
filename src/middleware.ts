@@ -65,7 +65,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  const cacheEligible = context.request.method === "GET" && isPublicCacheablePath(pathname) && !requestHasAuthCookies(context.request);
+  const cacheEligible = !context.isPrerendered && context.request.method === "GET" && isPublicCacheablePath(pathname) && !requestHasAuthCookies(context.request);
   if (cacheEligible) {
     const cached = await maybeMatchEdgeCache(context.request, pathname);
     if (cached) {
@@ -127,7 +127,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   });
   if (cacheControl) response.headers.set("Cache-Control", cacheControl);
 
-  if (!hasSetCookie && cacheControl && cacheControl !== PRIVATE_NO_STORE) {
+  if (!context.isPrerendered && !hasSetCookie && cacheControl && cacheControl !== PRIVATE_NO_STORE) {
     await maybeStoreEdgeCache(context.request, response, pathname);
   }
 

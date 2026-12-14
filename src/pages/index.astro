@@ -1,245 +1,69 @@
 ---
-import { getCollection } from "astro:content";
 import BaseLayout from "@layouts/BaseLayout.astro";
-import ButtonLink from "@components/ButtonLink.astro";
+import HomepageHero from "@components/HomepageHero.astro";
+import PresentationVideo from "@components/PresentationVideo.astro";
 import Icon from "@components/Icon.astro";
-import NewsCard from "@components/NewsCard.astro";
-import SectionHeading from "@components/SectionHeading.astro";
 import SponsorStrip from "@components/SponsorStrip.astro";
 import { site } from "@data/site";
-import { newestFirst, upcomingFirst } from "@lib/content";
-import { formatDateTime } from "@lib/format";
-import { fetchHomepageContent, fetchPublicAnnouncement, fetchPublicArticles, fetchPublicSponsors, markdownAnnouncement, markdownArticle, type PublicSponsor } from "@lib/public-content";
-import { getPublicEvents, type PublicEventSummary } from "@lib/public-events";
+import { fetchPublicSponsors } from "@lib/public-content";
+import { getPublicSocial } from "@lib/public-social";
 import { createSupabaseServerClient } from "@lib/supabase/server";
-import { getPublicTeams } from "@lib/public-teams";
-import { getPublicSocial, type PublicSocialPost } from "@lib/public-social";
-
-const [markdownNewsItems, markdownEventItems, markdownAnnouncementItems] = await Promise.all([
-  getCollection("news"),
-  getCollection("events"),
-  getCollection("announcements")
-]);
-const markdownNews = newestFirst(markdownNewsItems).map(markdownArticle);
-
-const supabase = createSupabaseServerClient(Astro);
-// Prefer a single consolidated RPC round-trip; fall back to per-section fetches only if it fails.
-const homepageContent = await fetchHomepageContent(supabase, Astro, {
-  articleLimit: 3,
-  socialLimit: 3,
-  sponsorLimit: 3,
-  eventLimit: 3
-});
-
-let dbNews = homepageContent?.articles ?? [];
-let socialPosts: PublicSocialPost[] = homepageContent?.socialPosts ?? [];
-let spotlightTeam = homepageContent?.spotlightTeam ?? null;
-let sponsors: PublicSponsor[] = homepageContent?.sponsors ?? [];
-let databaseEvents: PublicEventSummary[] = homepageContent?.events ?? [];
-let announcementFromDb = homepageContent?.announcement ?? null;
-
-if (!homepageContent) {
-  const [articlesResult, socialResult, teamsResult, sponsorsResult, eventsResult, announcementResult] = await Promise.allSettled([
-    fetchPublicArticles(3),
-    getPublicSocial(supabase, Astro, { postsLimit: 3 }),
-    getPublicTeams(supabase, Astro, 1),
-    fetchPublicSponsors(supabase, Astro, 3),
-    getPublicEvents(supabase, Astro, 3),
-    fetchPublicAnnouncement()
-  ]);
-
-  const reportLoadFailure = (label: string, result: PromiseSettledResult<unknown>) => {
-    if (result.status === "rejected") console.error(`Unable to load homepage ${label}`, { cause: result.reason });
-  };
-  reportLoadFailure("articles", articlesResult);
-  reportLoadFailure("social posts", socialResult);
-  reportLoadFailure("teams", teamsResult);
-  reportLoadFailure("sponsors", sponsorsResult);
-  reportLoadFailure("events", eventsResult);
-  reportLoadFailure("announcement", announcementResult);
-
-  dbNews = articlesResult.status === "fulfilled" ? articlesResult.value.articles : [];
-  socialPosts = socialResult.status === "fulfilled" ? socialResult.value.posts.slice(0, 3) : [];
-  spotlightTeam = teamsResult.status === "fulfilled" ? (teamsResult.value.teams[0] ?? null) : null;
-  sponsors = sponsorsResult.status === "fulfilled" ? sponsorsResult.value : [];
-  databaseEvents = eventsResult.status === "fulfilled" ? eventsResult.value.slice(0, 3) : [];
-  announcementFromDb = announcementResult.status === "fulfilled" ? announcementResult.value : null;
-}
-
-const news = (dbNews.length > 0 ? dbNews : markdownNews).slice(0, 3);
-
-const registrationPrompt = /\b(join|register|registration|expression of interest|sign up|request a place)\b/i;
-const now = new Date();
-const fallbackEvents = upcomingFirst(markdownEventItems)
-  .filter((event) => event.data.dateTime >= now)
-  .filter((event) => !registrationPrompt.test([event.data.title, event.data.summary, event.data.ctaLink].filter(Boolean).join(" ")))
-  .slice(0, 3)
-  .map((event) => ({
-    title: event.data.title,
-    summary: event.data.summary,
-    startsAt: event.data.dateTime.toISOString(),
-    location: event.data.location,
-    href: event.data.ctaLink?.startsWith("/") && !event.data.ctaLink.startsWith("//") ? event.data.ctaLink : "/events/"
-  }));
-const events = databaseEvents.length > 0
-  ? databaseEvents.map((event) => ({
-      title: event.name,
-      summary: event.summary,
-      startsAt: event.startsAt,
-      location: event.venueName ?? "Venue to be confirmed",
-      href: `/events/${event.slug}/`
-    }))
-  : fallbackEvents;
-
-const markdownAnnouncementItem = markdownAnnouncementItems
-  .filter((item) => item.data.active)
-  .sort((a, b) => a.data.priority - b.data.priority)
-  .map(markdownAnnouncement)[0];
-const announcementCandidate = announcementFromDb ?? markdownAnnouncementItem;
-const announcement = announcementCandidate && !registrationPrompt.test([
-  announcementCandidate.title,
-  announcementCandidate.message,
-  announcementCandidate.linkUrl
-].filter(Boolean).join(" ")) ? announcementCandidate : null;
-const announcementHref = announcement?.linkUrl?.startsWith("/") && !announcement.linkUrl.startsWith("//")
-  ? announcement.linkUrl
-  : "/news/";
-
-const photos = {
-  celebration: "/media/photos/470187271_18322350109095212_5760343773768933538_n.jpg",
-  team: "/media/photos/542799832_18354096757095212_3870055734016167636_n.jpg"
-};
+import "../styles/homepage.css";
 
 export const prerender = false;
+const client = createSupabaseServerClient(Astro);
+const [socialResult, sponsorResult] = await Promise.allSettled([
+  getPublicSocial(client, Astro, { postsLimit: 3 }),
+  fetchPublicSponsors(client, Astro, 80)
+]);
+const social = socialResult.status === "fulfilled" ? socialResult.value : null;
+const sponsors = sponsorResult.status === "fulfilled" ? sponsorResult.value : [];
+const profiles = social?.profiles.length
+  ? social.profiles.map(profile => ({ label: profile.platform, href: profile.profileUrl }))
+  : site.socials;
 ---
-
 <BaseLayout title={site.name} description={site.description}>
-  <section class="relative isolate overflow-hidden bg-eagles-mist text-eagles-ink">
-    <div class="absolute inset-x-0 top-0 -z-20 h-40 bg-white"></div>
-    <div class="section-shell grid min-w-0 gap-9 py-10 md:grid-cols-[minmax(0,1.08fr)_minmax(0,.92fr)] md:items-center md:gap-6 md:py-12 lg:gap-8 lg:py-14 xl:gap-12">
-      <div class="relative z-10 min-w-0 max-w-3xl md:max-w-none">
-        {announcement && (
-          <a href={announcementHref} class="focus-ring mb-5 inline-flex max-w-full items-center gap-3 border border-eagles-green/25 bg-white px-3 py-2.5 text-sm font-black text-eagles-ink shadow-match-card hover:border-eagles-green hover:text-eagles-green sm:mb-6 sm:px-4 sm:py-3" style="border-radius:8px">
-            <Icon name="megaphone" class="h-4 w-4 shrink-0 text-eagles-green" />
-            <span class="min-w-0">{announcement.title}</span>
-          </a>
-        )}
-        <p class="text-sm font-black uppercase leading-snug text-eagles-green sm:text-base">{site.association}</p>
-        <h1 class="mt-4 max-w-full font-display text-[clamp(1.7rem,8.2vw,2.6rem)] font-black uppercase leading-[.95] text-eagles-ink sm:text-[clamp(2.35rem,5.2vw,3.25rem)] md:text-[clamp(3rem,6vw,4.5rem)] xl:text-[5.25rem] 2xl:text-8xl">
-          <span class="block">Greenacre</span>
-          <span class="block">Eagles <span class="text-eagles-green">FC</span></span>
-        </h1>
-        <p class="mt-6 max-w-2xl text-lg leading-8 text-eagles-ink/75 md:text-xl">
-          Junior and senior football in Greenacre, competing in the Bankstown District Amateur Football Association.
-        </p>
-        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&_a]:w-full sm:[&_a]:w-auto">
-          <ButtonLink href="/news/">Latest club news</ButtonLink>
-          <ButtonLink href="/teams/" variant="secondary">View teams</ButtonLink>
-          <ButtonLink href="/contact/" variant="secondary">Contact the club</ButtonLink>
-        </div>
-      </div>
-
-      <div class="relative isolate min-w-0 overflow-hidden p-3 sm:p-4">
-        <div class="pointer-events-none absolute inset-0 -z-10 bg-eagles-green" style="clip-path:polygon(12% 0, 100% 0, 100% 100%, 0 100%)" aria-hidden="true"></div>
-        <div class="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,.72fr)]">
-          <div class="min-w-0 overflow-hidden bg-white shadow-match-card" style="border-radius:8px">
-            <img src={photos.celebration} alt="Greenacre Eagles players celebrating on the field" class="aspect-[4/5] h-full max-h-[31rem] w-full object-cover" />
-          </div>
-          <div class="min-w-0 overflow-hidden bg-white shadow-match-card" style="border-radius:8px">
-            <img src={photos.team} alt="Greenacre Eagles team on match day" class="aspect-[4/5] h-full max-h-[31rem] w-full object-cover object-top" />
-          </div>
-        </div>
-      </div>
+  <HomepageHero>
+  <section class="community" id="one-club">
+    <div class="section-shell"><h1>One club.<br/><span>One community.</span></h1></div>
+  </section>
+  <section class="editorial section-shell">
+    <div class="story-image"><img src="/media/photos/club-awards.webp" width="800" height="534" loading="lazy" alt="Two Greenacre Eagles representatives holding a club trophy" /></div>
+    <div class="story-text"><h2>More than<br/>football.</h2>
+      <p>At Allum Park, junior and senior players come together to learn the game and compete for Greenacre. Along the touchline, families, coaches and volunteers turn match days into friendships.</p>
     </div>
   </section>
-
-  <section class="section-pad bg-white">
-    <div class="section-shell">
-      <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <SectionHeading eyebrow="Club news" title="Latest from the club" />
-        <ButtonLink href="/news/" variant="secondary">All news</ButtonLink>
-      </div>
-      {news.length > 0
-        ? <div class="tile-grid mt-8">{news.map((article) => <NewsCard article={article} />)}</div>
-        : <p class="surface mt-8 p-5">No club news has been published yet.</p>}
+  </HomepageHero>
+  <section class="registration" aria-labelledby="register-heading">
+    <div class="section-shell registration-inner">
+      <div><h2 id="register-heading">Join now.</h2><p>Be part of something bigger.</p></div>
+      <a class="join-button" href={site.registrationUrl}>Register with PlayFootball <Icon name="arrowUpRight" class="h-4 w-4" /></a>
     </div>
   </section>
-
-  {socialPosts.length > 0 && (
-    <section class="section-pad bg-eagles-mist">
-      <div class="section-shell">
-        <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <SectionHeading eyebrow="Social Hub" title="Around the Eagles" />
-          <ButtonLink href="/social/" variant="secondary">More posts</ButtonLink>
-        </div>
-        <div class="tile-grid mt-8">
-          {socialPosts.map((post) => <a class="surface block overflow-hidden" href={post.postUrl} target="_blank" rel="noopener noreferrer">
-            {post.imageUrl
-              ? <img src={post.imageUrl} alt="" class="aspect-[16/10] w-full object-cover" loading="lazy" />
-              : <div class="flex aspect-[16/10] items-center justify-center bg-eagles-green font-display text-xl font-black uppercase text-white" aria-hidden="true">{post.platform}</div>}
-            <div class="p-4">
-              {post.title && <h3 class="card-title">{post.title}</h3>}
-              {post.caption && <p class="mt-2.5 line-clamp-3 text-sm leading-6 text-eagles-ink/70">{post.caption}</p>}
-              <p class="mt-3 font-black text-eagles-green">View on {post.platform}</p>
-            </div>
-          </a>)}
-        </div>
-      </div>
-    </section>
-  )}
-
-  <section class="section-pad bg-white">
-    <div class="section-shell grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:gap-10">
-      <div class="min-w-0">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
-          <SectionHeading eyebrow="Calendar" title="Upcoming events" />
-          <ButtonLink href="/events/" variant="secondary">All events</ButtonLink>
-        </div>
-        {events.length > 0
-          ? <div class="mt-6 grid gap-3 sm:mt-8 sm:gap-4">{events.map((event) => <a class="surface block p-4 sm:p-5" href={event.href}>
-              <p class="eyebrow">{formatDateTime(event.startsAt)}</p>
-              <h3 class="card-title mt-2">{event.title}</h3>
-              <p class="mt-2 text-sm font-bold text-eagles-ink/65">{event.location}</p>
-              {event.summary && <p class="mt-2.5 line-clamp-2 text-sm leading-6 text-eagles-ink/70">{event.summary}</p>}
-              <p class="mt-3 font-black text-eagles-green">View event</p>
-            </a>)}</div>
-          : <p class="surface mt-8 p-5">No upcoming events are listed.</p>}
-      </div>
-
-      {spotlightTeam && (
-        <a class="dark-surface block h-fit min-w-0 overflow-hidden hover:border-eagles-lime" href={`/teams/${spotlightTeam.slug}/`}>
-          <img src={spotlightTeam.imageUrl ?? "/media/placeholders/team-seniors.svg"} alt="" class="aspect-[16/10] max-h-64 w-full object-cover" loading="lazy" />
-          <div class="p-5 sm:p-6">
-            <p class="text-sm font-black uppercase text-eagles-lime">Team spotlight</p>
-            <h3 class="panel-title mt-2 text-white">{spotlightTeam.name}</h3>
-            <p class="mt-3 text-sm leading-6 text-white/70 sm:mt-4 sm:text-base sm:leading-7">{spotlightTeam.summary ?? "View the current squad and team information."}</p>
-            <p class="mt-5 inline-flex min-h-11 items-center border border-white bg-white px-5 py-3 text-sm font-black text-eagles-pine" style="border-radius:8px">View team</p>
-          </div>
-        </a>
-      )}
-    </div>
+  <div class="cinema cinema-presentation">
+    <PresentationVideo />
+    <div class="cinema-content">
+  <section class="social-desk section-shell">
+    <img class="social-team-photo" src="/media/photos/matchday.webp"
+      srcset="/media/photos/matchday-small.webp 600w, /media/photos/matchday.webp 1080w"
+      sizes="(max-width: 47.99rem) calc(100vw - 2rem), (max-width: 76rem) 53vw, 41rem"
+      loading="lazy" width="1080" height="1350" alt="Eagles teammates celebrating on the pitch" />
+    <h2>Social hub.</h2>
+    {social?.posts.length ? <div class="post-list">
+      {social.posts.map(post => <a href={post.postUrl} target="_blank" rel="noopener noreferrer">
+        {post.imageUrl && <img loading="lazy" src={post.imageUrl} alt={post.imageAltText ?? ""} />}
+        <div><small>{post.platform}</small><h3>{post.title || post.caption || "Club update"}</h3>
+        {post.title && post.caption && <p>{post.caption}</p>}</div>
+        <Icon name="arrowUpRight" class="h-5 w-5" />
+      </a>)}
+    </div> : <p class="social-intro">Follow the Eagles for match-day moments and news from around the club.</p>}
+    <div class="profile-list">{profiles.map(link => <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>
   </section>
-
-  {sponsors.length > 0 && (
-    <section class="section-pad bg-eagles-mist">
-      <div class="section-shell">
-        <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <SectionHeading eyebrow="Club partners" title="Our sponsors" />
-          <ButtonLink href="/sponsors/" variant="secondary">View sponsors</ButtonLink>
-        </div>
-        <div class="mt-8"><SponsorStrip sponsors={sponsors} /></div>
-      </div>
-    </section>
-  )}
-
-  <section class="bg-eagles-pine py-10 text-white md:py-12">
-    <div class="section-shell flex flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-6">
-      <div class="min-w-0">
-        <p class="eyebrow text-white/75">Contact</p>
-        <h2 class="section-title mt-2 text-white">Contact the club</h2>
-        <p class="mt-3 max-w-2xl text-sm leading-6 text-white/80 sm:text-base sm:leading-7">Questions about teams, fixtures, club operations or sponsorship?</p>
-      </div>
-      <ButtonLink href="/contact/" variant="light">Get in touch</ButtonLink>
+  <section class="partners"><div class="section-shell">
+    <div class="partner-heading"><div><h2>The team<br/>behind our team.</h2><p>Proudly supported by our community.</p></div>
+      <a class="text-link" href="/sponsors/">Our sponsors →</a></div>
+    {sponsors.length > 0 && <SponsorStrip sponsors={sponsors} />}
+  </div></section>
     </div>
-  </section>
+  </div>
 </BaseLayout>

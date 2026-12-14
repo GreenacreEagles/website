@@ -1,0 +1,26 @@
+<div class="cinema cinema-gesc" data-film="ball-4k-trim" data-frames="91">
+  <div class="cinema-stage">
+    <div class="cinema-screen">
+      <picture>
+        <source media="(max-aspect-ratio: 3/4) and (prefers-reduced-motion: reduce)" srcset="/media/film/ball-4k-trim/closeup-portrait.webp" />
+        <source media="(max-aspect-ratio: 3/4)" srcset="/media/film/ball-4k-trim/opening-portrait.webp" />
+        <source media="(prefers-reduced-motion: reduce)" srcset="/media/film/ball-4k-trim/closeup.webp" />
+        <img src="/media/film/ball-4k-trim/opening.webp" fetchpriority="high"
+        width="1920" height="1080"
+        alt="A football with the Greenacre Eagles crest" />
+      </picture>
+      <canvas width="1" height="1" aria-hidden="true"></canvas>
+    </div>
+    <a class="cinema-skip" href="#one-club" aria-label="Continue to One Club, One Community">↓</a>
+  </div>
+  <div class="cinema-content"><slot /></div>
+  <script is:inline>
+    if (matchMedia("(prefers-reduced-motion: no-preference)").matches && !navigator.connection?.saveData) {
+      document.currentScript.closest("[data-film]").classList.add("scrub");
+    }
+  </script>
+</div>
+<script>
+  import { mountHero } from "../lib/hero-player";
+  document.querySelectorAll<HTMLElement>("[data-film]").forEach(mountHero);
+</script>

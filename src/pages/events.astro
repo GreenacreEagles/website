@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
-import SectionHeading from "@components/SectionHeading.astro";
+import BrochureHeading from "@components/BrochureHeading.astro";
 import { createSupabaseServerClient } from "@lib/supabase/server";
 import { getPublicEvents,type PublicEventSummary } from "@lib/public-events";
 import { formatDateTime,formatMoney } from "@lib/format";
@@ -8,14 +8,18 @@ export const prerender=false;
 let events:PublicEventSummary[]=[]; try{events=await getPublicEvents(createSupabaseServerClient(Astro),Astro)}catch(error){console.error("Unable to load events",error)}
 ---
 <BaseLayout title="Events" description="Discover upcoming Greenacre Eagles FC events, club activities and ticketed community experiences.">
- <section class="section-pad bg-eagles-mist"><div class="section-shell">
-  <SectionHeading eyebrow="Events" title="What is coming up" intro="Club events for players, families and supporters." />
-  {events.length===0?<p class="surface mt-10 p-6 text-lg">There are no upcoming club events available at the moment. Check back soon for new Greenacre Eagles events.</p>:
-  <div class="tile-grid mt-10">{events.map(event=><a class="surface block overflow-hidden" href={`/portal/events/${event.slug}/`}>
-   <img src={event.imageUrl??"/media/placeholders/matchday-card.svg"} alt="" class="aspect-[16/10] w-full object-cover" loading="lazy"/>
-   <div class="p-4 sm:p-5"><p class="eyebrow">{formatDateTime(event.startsAt)}</p><h2 class="card-title mt-2 text-eagles-ink">{event.name}</h2>
-   {event.summary&&<p class="mt-3 line-clamp-3 text-eagles-ink/70">{event.summary}</p>}<p class="mt-4 text-sm font-bold">{event.venueName??"Venue to be confirmed"}{event.venueSuburb?`, ${event.venueSuburb}`:""}</p>
-   <p class="mt-4 font-black text-eagles-green">{event.isSoldOut?"View event":event.isFree?"Get free tickets":`Tickets from ${formatMoney(event.minimumPriceCents??0)}`}</p></div>
-  </a>)}</div>}
- </div></section>
+  <BrochureHeading title="Club calendar." intro="Upcoming events for Eagles players, families and supporters." photo="/media/photos/presentation-night.webp" alt="Greenacre Eagles presentation night decorations" />
+  <section class="section-shell calendar-list" aria-label="Upcoming events">
+    {events.length === 0 ? <p class="calendar-empty">No upcoming events are listed. Check back for the next club date.</p> :
+      events.map(event => <a class="calendar-entry" href={`/portal/events/${event.slug}/`}>
+        <time datetime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
+        <div>
+          <h2>{event.name}</h2>
+          <p>{event.venueName ?? "Venue to be confirmed"}{event.venueSuburb ? `, ${event.venueSuburb}` : ""}</p>
+          {event.summary && <p>{event.summary}</p>}
+          <span class="story-link">{event.isSoldOut ? "View event" : event.isFree ? "Get free tickets" : `Tickets from ${formatMoney(event.minimumPriceCents ?? 0)}`} →</span>
+        </div>
+        {event.imageUrl && <img src={event.imageUrl} alt="" loading="lazy" width="320" height="210" />}
+      </a>)}
+  </section>
 </BaseLayout>
