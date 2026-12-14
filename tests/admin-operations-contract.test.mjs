@@ -5,11 +5,14 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const migration = read("supabase/migrations/20260729080638_admin_operations_hardening.sql");
 
-test("admin overview is a permission-filtered quick-action grid", () => {
-  const page = read("src/pages/admin/index.astro");
-  for (const label of ["Add news article", "Add event", "Add social post", "Manage teams", "View canteen orders", "Search users", "Search wallets", "Review volunteers"]) assert.match(page, new RegExp(label, "i"));
-  assert.match(page, /session\.permissions/);
-  assert.doesNotMatch(page, /statistics|dashboard widgets/i);
+test("admin overview and navigation share the public website sections", () => {
+  const sections = read("src/data/website-admin.ts");
+  const labels = [...sections.matchAll(/label: "([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(labels, ["News", "Events", "Gallery", "Social Hub", "Sponsors"]);
+  for (const view of ["src/pages/admin/index.astro", "src/layouts/PortalLayout.astro"]) {
+    assert.match(read(view), /sectionsFor\(session\)/);
+  }
+  assert.match(sections, /hasAnyPermission\(session.permissions, section.permissions\)/);
 });
 
 test("canteen keeps payment and fulfilment independent and supports safe operations", () => {

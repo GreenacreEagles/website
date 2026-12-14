@@ -27,6 +27,7 @@ const { data: events } = await (session.supabase as any).from("club_events").sel
     <AdminFeedback success={success} error={error} />
     <AdminPageHeader title="Event management" intro="Plan club events, publish registration windows and keep attendance visible from the same workspace.">
       <Fragment slot="actions">
+        <a class="focus-ring inline-flex min-h-11 items-center font-bold text-eagles-green" href="/admin/event-tickets/">Orders and tickets</a>
         <AdminDialog id="add-event" title="Add event" actionLabel="Add event" intro="Create the event shell now; registrations and payments can be managed once it is live." size="xl">
           <form class="grid gap-4" method="post" action="/api/admin/event-entry">
             <label><span class="label">Title</span><input class="field" name="title" required /></label>

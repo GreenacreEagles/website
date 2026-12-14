@@ -9,7 +9,8 @@ import { getTurnstileSiteKey } from "@lib/security/turnstile";
 export const prerender = false;
 
 const session = await getPortalSession(Astro);
-const returnTo = safeAuthReturnPath(Astro.url.searchParams.get("returnTo"));
+const returnTo = safeAuthReturnPath(Astro.url.searchParams.get("returnTo"), "/admin/");
+const eventLogin = /^\/portal\/events(?:\/|$)/.test(returnTo);
 if (session) return Astro.redirect(returnTo);
 
 const success = Astro.url.searchParams.get("success");
@@ -17,18 +18,17 @@ const error = Astro.url.searchParams.get("error");
 const turnstileSiteKey = getTurnstileSiteKey();
 ---
 
-<BaseLayout title="Login" description="Sign in to the Greenacre Eagles FC portal.">
+<BaseLayout title={eventLogin ? "Event sign in" : "Admin sign in"} description="Sign in to the Greenacre Eagles FC portal.">
   <section class="section-pad bg-eagles-mist">
     <div class="section-shell grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:items-start">
       <div>
-        <p class="eyebrow">Club portal</p>
-        <h1 class="mt-3 page-title">Sign in</h1>
+        <p class="eyebrow">{eventLogin ? "Club events" : "Website administration"}</p>
+        <h1 class="mt-3 page-title">{eventLogin ? "Event sign in" : "Admin sign in"}</h1>
         <p class="mt-5 text-lg leading-8 text-eagles-ink/70">
-          Sign in to your Greenacre Eagles account.
+          {eventLogin ? "Sign in to access your event tickets." : "Sign in to manage the Greenacre Eagles website."}
         </p>
         <div class="mt-7 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href="/" variant="secondary">Back to website</ButtonLink>
-          <ButtonLink href="/contact/" variant="secondary">Contact the club</ButtonLink>
         </div>
       </div>
 
@@ -57,7 +57,7 @@ const turnstileSiteKey = getTurnstileSiteKey();
         </form>
         <div class="mt-6 flex flex-col gap-3 border-t border-eagles-line pt-6 text-sm">
           <a class="focus-ring inline-flex w-fit font-black text-eagles-green hover:text-eagles-ink" href="/forgot-password/">Forgot your password?</a>
-          <p class="text-eagles-ink/70">Don’t have an account? <a class="font-black text-eagles-green hover:text-eagles-ink" href="/signup/">Create one</a></p>
+          {eventLogin && <p class="text-eagles-ink/70">Don’t have an account? <a class="font-black text-eagles-green hover:text-eagles-ink" href="/signup/">Create one</a></p>}
         </div>
       </div>
     </div>

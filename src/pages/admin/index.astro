@@ -1,32 +1,18 @@
----
+﻿---
 import PortalLayout from "@layouts/PortalLayout.astro";
-import { requireAdmin } from "@lib/auth/guards";
-import { hasAnyPermission } from "@lib/auth/permissions";
-export const prerender=false;
-const session=await requireAdmin(Astro);if(!session)return Astro.redirect("/login/");
-const actions=[
- ["Add news article","/admin/news/#add-news",["content.manage"]],
- ["Add gallery album","/admin/gallery/#new-album",["content.manage"]],
- ["Add event","/admin/events/#add-event",["events.manage"]],
- ["Add social post","/admin/highlights/?section=posts#new-post",["social_posts.manage"]],
- ["Manage social profiles","/admin/highlights/?section=profiles",["social_profiles.manage"]],
- ["Add team","/admin/teams/#create-team",["club_structure.manage","teams.manage"]],
- ["Manage teams","/admin/teams/",["club_structure.manage","teams.manage","team_memberships.manage"]],
- ["Add sponsor","/admin/sponsors/#new-sponsor",["sponsors.manage"]],
- ["Add coaching resource","/admin/coaching-resources/#add-resource",["coaching_resources.manage"]],
- ["View canteen orders","/admin/canteen/?section=orders",["canteen.orders.manage","canteen.orders.fulfil"]],
- ["Manage canteen products","/admin/canteen/?section=products",["canteen.manage"]],
- ["Search users","/admin/users/",["users.read"]],
- ["Search wallets","/admin/wallets/",["wallet.read"]],
- ["Review volunteers","/admin/volunteers/",["volunteers.view","wwcc.view","wwcc.verify"]]
-] as const;
+import { sectionsFor } from "@data/website-admin";
+import { getPortalSession } from "@lib/auth/session";
+export const prerender = false;
+const session = await getPortalSession(Astro);
+if (!session) return Astro.redirect("/login/?returnTo=%2Fadmin%2F");
+const sections = sectionsFor(session);
+if (!sections.length) Astro.response.status = 403;
 ---
-<PortalLayout title="Admin Overview" section="Administration" session={session}>
- <section class="surface p-4 sm:p-5 md:p-6">
-  <h2 class="panel-title">Quick actions</h2>
-  <p class="mt-2 text-sm leading-6 text-eagles-ink/70">Open the admin task you need.</p>
-  <nav class="action-grid mt-5 min-w-0" aria-label="Admin quick actions">
-   {actions.filter(([, ,permissions])=>hasAnyPermission(session.permissions,permissions)).map(([label,href])=><a class="focus-ring flex min-h-11 min-w-0 items-center rounded-lg border border-eagles-line bg-white px-3 py-2.5 text-sm font-black leading-5 text-eagles-pine hover:border-eagles-green hover:bg-eagles-mist sm:px-4" href={href}>{label}</a>)}
-  </nav>
- </section>
+<PortalLayout title="Website overview" session={session}>
+  {sections.length ? <nav aria-label="Manage website content" class="grid gap-px border border-eagles-line bg-eagles-line sm:grid-cols-2 lg:grid-cols-3">
+    {sections.map(section => <a class="focus-ring block bg-white p-5 hover:bg-eagles-mist" href={section.href}>
+      <h2 class="card-title">{section.label}</h2>
+      <p class="mt-2 text-sm">{section.description}</p>
+    </a>)}
+  </nav> : <p class="surface p-5">Your account does not have website administration access.</p>}
 </PortalLayout>

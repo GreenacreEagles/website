@@ -1,3 +1,4 @@
+﻿import { isWebsiteAdminPage } from "@data/website-admin";
 import { defineMiddleware } from "astro:middleware";
 import { formatServerTimings, recordServerTiming } from "@lib/server-timing";
 import { getConfiguredSiteOrigin } from "@lib/site-url";
@@ -30,7 +31,7 @@ const applySecurityHeaders = (response: Response, isHttps: boolean, homepage = f
   return response;
 };
 
-const redirectResponse = (location: string, status: 303 | 308, isHttps: boolean) =>
+const redirectResponse = (location: string, status: 302 | 303 | 308, isHttps: boolean) =>
   applySecurityHeaders(new Response(null, { status, headers: { Location: location, "Cache-Control": "private, no-store" } }), isHttps);
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -47,6 +48,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (pathname.startsWith("/api/auth/")) {
       return redirectResponse(`${canonicalOrigin}/login/?error=Please+sign+in+on+the+official+club+website.`, 303, isHttps);
     }
+  }
+
+  // Keep bookmarked operational screens out of the website workspace.
+  if (/^\/admin\//.test(pathname) && !isWebsiteAdminPage(pathname)) {
+    return redirectResponse("/admin/", 302, isHttps);
+  }
+  if (/^\/portal\/.+/.test(pathname) && !/^\/portal\/events(?:\/|$)/.test(pathname)) {
+    return redirectResponse("/portal/", 302, isHttps);
   }
 
   if (isApiRequest && pathname.length > 5 && pathname.endsWith("/")) {

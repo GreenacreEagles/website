@@ -8,8 +8,8 @@ import { formatDateTime, formatMoney, statusLabel } from "@lib/format";
 export const prerender = false;
 
 const session = await requireUser(Astro);
-if (!session) return Astro.redirect("/login/");
-if (session.isChildAccount) return Astro.redirect("/portal/teams/");
+if (!session) return Astro.redirect("/login/?returnTo=%2Fportal%2Fevents%2F");
+if (session.isChildAccount) return Astro.redirect("/events/");
 
 const success = Astro.url.searchParams.get("success");
 const error = Astro.url.searchParams.get("error");
