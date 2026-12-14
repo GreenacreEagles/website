@@ -19,8 +19,9 @@ const contentSecurityPolicy = [
   "upgrade-insecure-requests"
 ].join("; ");
 
-const applySecurityHeaders = (response: Response, isHttps: boolean) => {
-  response.headers.set("Content-Security-Policy", contentSecurityPolicy);
+const applySecurityHeaders = (response: Response, isHttps: boolean, homepage = false) => {
+  const policy = homepage ? contentSecurityPolicy + "; media-src 'self' blob:" : contentSecurityPolicy;
+  response.headers.set("Content-Security-Policy", policy);
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("X-Content-Type-Options", "nosniff");
@@ -73,13 +74,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
       const hitResponse = new Response(cached.body, cached);
       const timings = formatServerTimings(context);
       if (timings) hitResponse.headers.set("Server-Timing", timings);
-      return applySecurityHeaders(hitResponse, isHttps);
+      return applySecurityHeaders(hitResponse, isHttps, pathname === "/");
     }
   }
 
   let response = await next();
   recordServerTiming(context, "total", startedAt);
-  applySecurityHeaders(response, isHttps);
+  applySecurityHeaders(response, isHttps, pathname === "/");
 
   const timings = formatServerTimings(context);
   if (

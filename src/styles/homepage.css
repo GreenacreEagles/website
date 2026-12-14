@@ -21,20 +21,13 @@
   overflow: hidden;
   isolation: isolate;
 }
-.cinema-stage::before {
-  content: "";
-  position: absolute;
-  inset: -2rem;
-  z-index: -1;
-  background: #080c09;
-  filter: blur(40px) brightness(.28);
-}
+.cinema-stage { background: #020403; }
 .cinema-screen {
   position: relative;
   width: min(100%, calc((100svh - var(--bar-height)) * 1.77778));
   height: min(calc(100svh - var(--bar-height)), 96vw);
 }
-.cinema-screen :is(img, canvas) {
+.cinema-screen :is(img, video, canvas) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -42,8 +35,8 @@
   object-fit: cover;
   object-position: 50% 50%;
 }
-.cinema-screen canvas { opacity: 0; }
-.decoded .cinema-screen canvas { opacity: 1; }
+.cinema-screen video { opacity: 0; }
+.decoded .cinema-screen video { opacity: 1; }
 .cinema-skip {
   position: absolute;
   bottom: 1rem;
