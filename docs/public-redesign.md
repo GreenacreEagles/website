@@ -4,9 +4,9 @@ The public header and footer now link to Home, News, Events, Gallery, Sponsors a
 
 ## Media delivery
 
-The opening film starts at frame 139 (5.79 seconds) of the supplied 3840 x 2160 football clip. Its 91 scroll positions follow the timing and zoom of the earlier GESC edit, retaining the perspective and shading of the crests on the rotating panels. Once the editorial content has cleared, the final close-up of the crest printed on the ball holds until registration enters. The registration strip contains the PlayFootball link. The team photograph sits immediately above the Social Hub heading.
+The opening sequence uses all 107 frames of the supplied 1920 x 1080 GESC5.mp4 edit. Once the editorial content has cleared, the final close-up of the crest printed on the ball holds until registration enters. The registration strip contains the PlayFootball link. The team photograph sits immediately above the Social Hub heading.
 
-Only the opening film follows scroll progress. Its sticky canvas loads individual WebP frames in portrait, HD or 4K according to the display. The closing zoom uses the same framing in the reduced-motion poster. The Social Hub uses a muted native video made from the 648 x 1080 portrait area of `GESC2 (1).mp4`. The 11.8-second encode plays at 1.5x by default, looping about every 7.9 seconds. Playback begins when the video enters view. Reduced-motion and data-saving preferences leave the poster visible until the visitor presses play. Supporting headings, the editorial photo, social rows, sponsor heading and footer lockup use native scroll-linked reveals in supporting browsers.
+Only the opening film follows scroll progress. Its sticky canvas loads individual WebP frames in portrait or native HD according to the display. The closing zoom uses the same framing in the reduced-motion poster. The Social Hub uses a muted native video made from the 648 x 1080 portrait area of `GESC2 (1).mp4`. The 11.8-second encode plays at 1.5x by default, looping about every 7.9 seconds. Playback begins when the video enters view. Reduced-motion and data-saving preferences leave the poster visible until the visitor presses play. Supporting headings, the editorial photo, social rows, sponsor heading and footer lockup use native scroll-linked reveals in supporting browsers.
 
 ## Registration
 

@@ -10,7 +10,6 @@ export function mountHero(film: HTMLElement) {
 
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
   const compact = matchMedia("(max-aspect-ratio: 3/4)");
-  const wide = matchMedia("(min-width: 1921px), (min-width: 1200px) and (min-resolution: 2dppx)");
   const device = navigator as Navigator & { connection?: { saveData?: boolean } };
   let release = () => { film.classList.remove("scrub", "decoded"); };
   let nearby = !("IntersectionObserver" in window);
@@ -21,7 +20,7 @@ export function mountHero(film: HTMLElement) {
     film.classList.add("scrub");
     if (!nearby) return;
 
-    const track = compact.matches ? "portrait" : wide.matches ? "ultra" : "full";
+    const track = compact.matches ? "portrait" : "full";
     const loaded = new Map<number, HTMLImageElement>();
     const pending = new Set<number>();
     let active = true;
@@ -96,7 +95,6 @@ export function mountHero(film: HTMLElement) {
   }
 
   motion.addEventListener("change", configure);
-  wide.addEventListener("change", configure);
   compact.addEventListener("change", configure);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(([entry]) => {
