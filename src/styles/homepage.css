@@ -88,7 +88,10 @@
 .club-site[data-page=home] .brochure-header .join-button { background: var(--green); color: #000; }
 .club-site[data-page=home] .brochure-header .join-button:hover { background: white; }
 @media (max-width: 47.99rem) {
-  .club-opening { background: #041813a8; }
+  .club-opening {
+    min-height: 66svh;
+    background: linear-gradient(transparent, #041813bd 24%, #041813bd 76%, transparent);
+  }
   .club-site[data-page=home] main .opening-copy h1 { font-size: min(18vw,7rem); }
   .opening-copy .club-kicker { font-size: .625rem; margin-bottom: .8rem; }
   .opening-links { gap: .25rem 1rem; margin-top: 1.15rem; }
@@ -193,6 +196,16 @@
 @media (max-aspect-ratio: 1/1) {
   .cinema-gesc { --film-width: 119vw; }
   .cinema-stage { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-aspect-ratio: 4/5) {
+  .cinema-gesc.scrub { --film-width: 162vw; }
+  .scrub .cinema-screen { transform: scale(var(--eagle-scale, .735)); }
+  .scrub .film-story { padding-bottom: 171svh; }
+}
+@media (max-width: 47.99rem) {
+  .film-story .editorial { gap: 1rem; padding-block: 2rem; }
+  .film-story .story-image { width: 76%; justify-self: end; }
+  .film-story .story-text { background: #041813d9; padding: 1rem; }
 }
 .cinema-presentation {
   display: grid;

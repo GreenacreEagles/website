@@ -2,6 +2,9 @@ export function mountHero(film: HTMLElement) {
   const video = film.querySelector("video");
   const stage = film.querySelector<HTMLElement>(".cinema-stage");
   const poster = film.querySelector("img");
+  const screen = film.querySelector<HTMLElement>(".cinema-screen");
+  const story = film.querySelector<HTMLElement>(".film-story");
+  const portrait = matchMedia("(max-aspect-ratio: 4/5)");
   if (!video || !stage || !poster) return;
 
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
@@ -21,18 +24,30 @@ export function mountHero(film: HTMLElement) {
   let fallback: (() => void) | undefined;
   let seekStartedAt = 0;
   const seekSamples: number[] = [];
+  let decodeTimer = 0;
 
+  // Some mobile players stop at metadata or never finish a paused seek.
+  function watchDecoder(timeout: number) {
+    window.clearTimeout(decodeTimer);
+    decodeTimer = window.setTimeout(() => {
+      if (!objectUrl || !track || fallback) return;
+      decoderRejectedBlob = true;
+      useFrameFallback();
+    }, timeout);
+  }
 
   function seek() {
     if (fallback) {
       fallback();
       return;
     }
-    if (!nearby || !track || video!.seeking || video!.readyState < 2) return;
+    // A premature seek can cancel the startup timeout before loadeddata fires.
+    if (!nearby || !track || !film.classList.contains("decoded") || video!.seeking) return;
     // Coalesce wheel and touch input while decoding. Always land on the exact frame.
     if (displayed === target) return;
     const time = (target + 0.25) / 30;
     seekStartedAt = performance.now();
+    watchDecoder(900);
     video!.currentTime = time;
   }
 
@@ -54,7 +69,13 @@ export function mountHero(film: HTMLElement) {
 
   function update() {
     raf = 0;
-    target = Math.round(Math.min(1, Math.max(0, (scrollY - start) / distance)) * (frames - 1));
+    const progress = Math.min(1, Math.max(0, (scrollY - start) / distance));
+    target = Math.round(progress * (frames - 1));
+    if (portrait.matches && screen) {
+      // Keep the wings in frame at entry, then use the width for the crest.
+      const t = Math.min(1, progress / 0.55);
+      screen.style.setProperty("--eagle-scale", String(0.735 + 0.265 * t * t * (3 - 2 * t)));
+    }
     seek();
   }
 
@@ -64,8 +85,9 @@ export function mountHero(film: HTMLElement) {
 
   function measure() {
     start = film.getBoundingClientRect().top + scrollY;
-    // Finish before the banner enters, including the space below portrait footage.
-    distance = Math.max(1, film.offsetHeight - window.innerHeight - stage!.offsetHeight * 0.08);
+    // Use the same stable viewport as CSS, independent of collapsing browser bars.
+    const gap = story ? parseFloat(getComputedStyle(story).paddingTop) : 0;
+    distance = Math.max(1, film.offsetHeight - stage!.offsetHeight * 1.08 - gap);
     schedule();
   }
 
@@ -78,6 +100,8 @@ export function mountHero(film: HTMLElement) {
     // Seeking now uses only local bytes, independent of CDN latency or Range support.
     objectUrl = URL.createObjectURL(blob);
     player.src = objectUrl;
+    player.load();
+    watchDecoder(2000);
   }
 
   function configure() {
@@ -88,6 +112,7 @@ export function mountHero(film: HTMLElement) {
     track = next;
     film.classList.remove("decoded");
     window.removeEventListener("scroll", schedule);
+    window.clearTimeout(decodeTimer);
     cancelAnimationFrame(raf);
     raf = 0;
     controller?.abort();
@@ -104,6 +129,7 @@ export function mountHero(film: HTMLElement) {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = "";
     if (!track) return;
+    window.addEventListener("scroll", schedule, { passive: true });
     controller = new AbortController();
     const { signal } = controller;
     if (decoderRejectedBlob) {
@@ -118,6 +144,7 @@ export function mountHero(film: HTMLElement) {
 
   function useFrameFallback() {
     if (!track || fallback || !canvas || !controller) return;
+    window.clearTimeout(decodeTimer);
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) return;
     const { signal } = controller;
@@ -157,17 +184,18 @@ export function mountHero(film: HTMLElement) {
       if (painted !== target) schedule();
     };
     film.classList.remove("decoded");
-    window.addEventListener("scroll", schedule, { passive: true });
     measure();
   }
 
   video.addEventListener("loadeddata", () => {
     if (!track || !objectUrl || fallback) return;
+    window.clearTimeout(decodeTimer);
     film.classList.add("decoded");
-    window.addEventListener("scroll", schedule, { passive: true });
     measure();
   });
   video.addEventListener("seeked", () => {
+    if (!objectUrl || fallback || !seekStartedAt) return;
+    window.clearTimeout(decodeTimer);
     displayed = Math.floor(video!.currentTime * 30);
     noteSeekCompleted();
     if (displayed !== target) schedule();
