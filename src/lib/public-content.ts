@@ -1,3 +1,4 @@
+import { isSafeHttpUrl } from "./markdown";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { CollectionEntry } from "astro:content";
 import type { Database, Json } from "../types/database.types";
@@ -50,6 +51,7 @@ const client = () => {
 };
 
 const bodyText = (body: Json) => {
+  if (typeof body === "string") return body;
   if (body && typeof body === "object" && !Array.isArray(body) && typeof body.text === "string") return body.text;
   return "";
 };
@@ -155,7 +157,7 @@ export const fetchPublicSponsors = async (supabase: any, context: any, limit = 1
     name: sponsor.name,
     tier: sponsor.tier,
     description: sponsor.description,
-    website: sponsor.website_url,
+    website: isSafeHttpUrl(sponsor.website_url) ? sponsor.website_url : null,
     logo: getPublicMediaUrl(sponsor.logo_object_key, context) ?? getSafeExternalImageUrl(sponsor.logo_url),
     sortOrder: sponsor.display_priority
   }));
@@ -245,7 +247,7 @@ export const fetchHomepageContent = async (
       name: sponsor.name,
       tier: sponsor.tier,
       description: sponsor.description,
-      website: sponsor.website_url,
+      website: isSafeHttpUrl(sponsor.website_url) ? sponsor.website_url : null,
       logo: getPublicMediaUrl(sponsor.logo_object_key, context) ?? getSafeExternalImageUrl(sponsor.logo_url),
       sortOrder: sponsor.display_priority
     }));

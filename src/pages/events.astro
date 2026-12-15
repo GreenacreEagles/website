@@ -1,4 +1,5 @@
 ---
+import SafeMarkdown from "@components/SafeMarkdown.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import BrochureHeading from "@components/BrochureHeading.astro";
 import { createSupabaseServerClient } from "@lib/supabase/server";
@@ -11,15 +12,15 @@ let events:PublicEventSummary[]=[]; try{events=await getPublicEvents(createSupab
   <BrochureHeading title="Club calendar." intro="Upcoming events for Eagles players, families and supporters." photo="/media/photos/presentation-night.webp" alt="Greenacre Eagles presentation night decorations" />
   <section class="section-shell calendar-list" aria-label="Upcoming events">
     {events.length === 0 ? <p class="calendar-empty">No upcoming events are listed. Check back for the next club date.</p> :
-      events.map(event => <a class="calendar-entry" href={`/portal/events/${event.slug}/`}>
+      events.map(event => <article class="calendar-entry linked-content">
         <time datetime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
         <div>
           <h2>{event.name}</h2>
           <p>{event.venueName ?? "Venue to be confirmed"}{event.venueSuburb ? `, ${event.venueSuburb}` : ""}</p>
-          {event.summary && <p>{event.summary}</p>}
-          <span class="story-link">{event.isSoldOut ? "View event" : event.isFree ? "Get free tickets" : `Tickets from ${formatMoney(event.minimumPriceCents ?? 0)}`} →</span>
+          {event.summary && <SafeMarkdown content={event.summary} />}
+          <a class="story-link content-link" href={`/portal/events/${event.slug}/`}>{event.isSoldOut ? "View event" : event.isFree ? "Get free tickets" : `Tickets from ${formatMoney(event.minimumPriceCents ?? 0)}`} →</a>
         </div>
         {event.imageUrl && <img src={event.imageUrl} alt="" loading="lazy" width="320" height="210" />}
-      </a>)}
+      </article>)}
   </section>
 </BaseLayout>

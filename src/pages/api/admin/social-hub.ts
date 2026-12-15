@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { requirePermission } from "@lib/auth/guards";
+import { requireWebsiteAdmin } from "@lib/auth/guards";
 import { redirectWithMessage } from "@lib/forms";
 import { deleteR2Object, getPublicMediaBucket, getUploadedFile, socialPostImageObjectKey, validatePublicImage, putPublicMediaObject } from "@lib/media";
 
@@ -18,7 +18,7 @@ export const POST:APIRoute=async(context)=>{
   const correlationId=crypto.randomUUID();
   const redirect=(type:"success"|"error",message:string)=>context.redirect(redirectWithMessage(back,type,message),303);
   try{
-    const session=await requirePermission(context,["social_profiles.manage","social_posts.manage"]);
+    const session=await requireWebsiteAdmin(context);
     if(!session)return context.redirect("/login/",303);
     const contentType=context.request.headers.get("content-type")?.toLowerCase()??"";
     if(!contentType.startsWith("multipart/form-data")&&!contentType.startsWith("application/x-www-form-urlencoded"))return new Response(JSON.stringify({error:"Expected form data."}),{status:415,headers:{"content-type":"application/json","cache-control":"no-store"}});
@@ -27,9 +27,6 @@ export const POST:APIRoute=async(context)=>{
     const raw=Object.fromEntries(formData);
     if(raw.entity!=="profile"&&raw.entity!=="post")return redirect("error","Choose a valid Social Hub record type.");
     const entity=raw.entity;
-    const permission=entity==="profile"?"social_profiles.manage":"social_posts.manage";
-    const {data:allowed,error:permissionError}=await(session.supabase as any).rpc("has_any_permission",{required_keys:[permission]});
-    if(permissionError||allowed!==true)return context.redirect("/admin/",303);
     const table=entity==="profile"?"social_profiles":"social_posts";
     const intent=raw.intent==="delete"?"delete":"save";
     const idResult=z.string().uuid().safeParse(raw.id);
@@ -73,7 +70,7 @@ export const POST:APIRoute=async(context)=>{
         values.image_object_key=uploadedKey;
       }else if(removeImage)values.image_object_key=null;
     }
-    const result=idResult.success?await(session.supabase as any).from(table).update(values).eq("id",id):await(session.supabase as any).from(table).insert({...values,id,created_by:session.user.id});
+    const result=idResult.success?await(session.supabase as any).from(table).update(values).eq("id",id).select("id").single():await(session.supabase as any).from(table).insert({...values,id,created_by:session.user.id});
     if(result.error&&uploadedKey)await deleteR2Object(bucket,uploadedKey,"social post upload rollback");
     if(result.error){console.error("social-hub database operation failed",{entity,table,code:result.error.code,message:result.error.message,details:result.error.details,correlationId});const message=result.error.code==="23505"?"That social profile or post URL already exists.":result.error.message;return redirect("error",message??"The Social Hub record could not be saved.");}
     if(oldKey&&oldKey!==values.image_object_key)await deleteR2Object(bucket,oldKey,"social post old image");

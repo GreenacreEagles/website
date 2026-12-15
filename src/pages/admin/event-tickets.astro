@@ -1,6 +1,6 @@
 ---
-import PortalLayout from "@layouts/PortalLayout.astro";import AdminFeedback from "@components/AdminFeedback.astro";import StatusBadge from "@components/StatusBadge.astro";import{requirePermission}from"@lib/auth/guards";import{formatDateTime,formatMoney,statusLabel}from"@lib/format";
-export const prerender=false;const session=await requirePermission(Astro,["events.manage","events.orders.read","events.tickets.scan","events.tickets.redeem"]);if(!session)return Astro.redirect("/login/");
+import PortalLayout from "@layouts/PortalLayout.astro";import AdminFeedback from "@components/AdminFeedback.astro";import StatusBadge from "@components/StatusBadge.astro";import{requireWebsiteAdmin}from"@lib/auth/guards";import{formatDateTime,formatMoney,statusLabel}from"@lib/format";
+export const prerender=false;const session=await requireWebsiteAdmin(Astro);if(!session)return Astro.redirect("/login/");
 const canRedeem=session.permissions.has("*")||session.permissions.has("events.tickets.redeem");
 const{data:orders}=await(session.supabase as any).from("club_event_orders").select("id,order_number,status,payment_status,total_cents,created_at,club_events(title),profiles:user_id(full_name,email),club_event_order_items(quantity,ticket_name),club_event_tickets(status,redeemed_at)").order("created_at",{ascending:false}).limit(150);
 ---

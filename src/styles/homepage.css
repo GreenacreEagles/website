@@ -16,16 +16,25 @@
   top: 0;
   display: grid;
   place-items: center;
-  height: 100svh;
-  padding-top: var(--bar-height);
+  height: calc(100svh - var(--film-gap));
+  align-items: end;
   overflow: hidden;
   isolation: isolate;
 }
-.cinema-stage { background: #020403; }
+.cinema-gesc {
+  --film-width: 100vw;
+  --film-height: min(calc(100svh - var(--bar-height)), calc(var(--film-width) * .5625));
+  /* Centre the eagle, but let the sticky stage end at the last visible pixel. */
+  --film-gap: calc((100svh - var(--bar-height) - var(--film-height)) / 2);
+  background: #041813;
+}
 .cinema-screen {
   position: relative;
-  width: min(100%, calc((100svh - var(--bar-height)) * 1.77778));
-  height: min(calc(100svh - var(--bar-height)), 96vw);
+  height: var(--film-height);
+  aspect-ratio: 16 / 9;
+  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent),
+    linear-gradient(to bottom, transparent, black 3%);
+  mask-composite: intersect;
 }
 .cinema-screen :is(img, video, canvas) {
   position: absolute;
@@ -37,25 +46,6 @@
 }
 .cinema-screen video { opacity: 0; }
 .decoded .cinema-screen video { opacity: 1; }
-.cinema-skip {
-  position: absolute;
-  bottom: 1rem;
-  left: max(1rem, calc((100vw - 76rem) / 2));
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #ffffff85;
-  border-radius: 50%;
-  background: #080c09b8;
-  color: white;
-}
-.community {
-  scroll-margin-top: var(--bar-height);
-  background: linear-gradient(0deg, #080c09eb, #080c09a8);
-  color: var(--paper);
-  padding-block: clamp(4rem,10vw,10rem);
-}
 .club-site[data-page=home] main :is(h1,h2) {
   font-size: clamp(3.4rem,8vw,8.5rem);
   font-family: "Barlow Condensed Black", var(--display);
@@ -64,13 +54,57 @@
   text-transform: uppercase;
   letter-spacing: -.035em;
 }
-.club-site .community h1 { font-size: clamp(3.5rem,12vw,12rem); }
-.community h1 span { color: #85d2b6; }
+/* The opening stays clear until the visitor scrolls. */
+.club-opening {
+  scroll-margin-top: var(--bar-height);
+  display: grid;
+  align-items: center;
+  min-height: 78svh;
+  padding-block: clamp(3rem,8svh,6rem);
+  background: linear-gradient(90deg, #041813eb, #04181399 38%, transparent 82%);
+}
+.opening-copy .club-kicker, .story-text .club-kicker {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  margin-bottom: 1.1rem;
+}
+.opening-copy .club-kicker::before, .story-text .club-kicker::before {
+  content: "";
+  width: 2.25rem;
+  height: 3px;
+  background: var(--green);
+}
+.club-site[data-page=home] main .opening-copy h1 {
+  font-size: clamp(4rem,min(11.4vw,18svh),11rem);
+  line-height: .86;
+}
+.opening-copy h1 span { color: var(--green); text-shadow: 0 2px 8px #041813; }
+.opening-line { font-size: clamp(1.05rem,1.65vw,1.5rem); font-weight: 600; margin-top: 1.5rem; }
+.opening-links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; margin-top: 1.75rem; }
+.opening-links .text-link { gap: .7rem; font-size: .875rem; text-transform: none; }
+.opening-links span { font-size: 1.15rem; }
+.club-site[data-page=home] .brochure-header { background: #041813f5; }
+.club-site[data-page=home] .brochure-header .join-button { background: var(--green); color: #000; }
+.club-site[data-page=home] .brochure-header .join-button:hover { background: white; }
+@media (max-width: 47.99rem) {
+  .club-opening { background: #041813a8; }
+  .club-site[data-page=home] main .opening-copy h1 { font-size: min(18vw,7rem); }
+  .opening-copy .club-kicker { font-size: .625rem; margin-bottom: .8rem; }
+  .opening-links { gap: .25rem 1rem; margin-top: 1.15rem; }
+  .opening-links .join-button { padding-inline: .85rem; }
+  .opening-links .text-link, .opening-links .join-button { font-size: .8rem; gap: .4rem; }
+  .opening-line { margin-top: 1rem; }
+}
 .editorial {
   display: grid;
   align-items: center;
   gap: clamp(2rem,6vw,6rem);
   padding-block: clamp(3rem,8vw,8rem);
+}
+.story-text {
+  background: #041813e6;
+  padding: clamp(1.25rem, 3vw, 3rem);
 }
 .story-image { overflow: hidden; }
 .story-image img { width: 100%; aspect-ratio: 3/2; object-fit: cover; }
@@ -126,7 +160,7 @@
 }
 .profile-list a:hover, .text-link:hover { text-decoration: underline; }
 .post-list { margin-top: 2rem; }
-.post-list a {
+.post-list article {
   display: flex;
   align-items: center;
   gap: clamp(.8rem,3vw,3rem);
@@ -134,7 +168,7 @@
   padding-block: 1rem;
 }
 .post-list img { width: clamp(5rem,18vw,15rem); aspect-ratio: 4/3; object-fit: cover; }
-.post-list a > div { flex: 1; min-width: 0; }
+.post-list article > div { flex: 1; min-width: 0; }
 .post-list svg { flex: none; }
 .post-list small { text-transform: uppercase; font-weight: 800; color: #086346; }
 .post-list h3 { font-size: clamp(1.6rem,3vw,3rem); line-height: 1; overflow-wrap: anywhere; }
@@ -147,13 +181,19 @@
   .editorial { grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr); }
 }
 
-/* The film stays on the viewport while each chapter moves past it. */
-.cinema:not(.scrub) .cinema-stage { position: relative; }
-
-
-.cinema-gesc .editorial { color: white; }
-.cinema-gesc .story-text { background: #08251af2; padding: clamp(1.5rem,4vw,3rem); }
-.cinema-gesc.scrub .cinema-content { padding-bottom: 160svh; }
+/* The story clears before the crest turns to face the viewer. */
+.film-story { position: relative; }
+.scrub .film-story {
+  padding-top: var(--film-gap);
+  padding-bottom: 185svh;
+  pointer-events: none;
+}
+.scrub .film-story a { pointer-events: auto; }
+.cinema-gesc:not(.scrub) .cinema-stage { position: relative; }
+@media (max-aspect-ratio: 1/1) {
+  .cinema-gesc { --film-width: 119vw; }
+  .cinema-stage { grid-template-columns: minmax(0,1fr); }
+}
 .cinema-presentation {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .82fr);
@@ -193,8 +233,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .community h1, .story-text, .registration .section-shell, .social-desk h2,
-    .post-list a, .profile-list, .partner-heading, .partners .tile-grid,
+    .opening-copy, .story-text, .registration .section-shell, .social-desk h2,
+    .post-list article, .profile-list, .partner-heading, .partners .tile-grid,
     .club-site[data-page=home] .footer-brand {
       animation: editorial-entry linear both;
       animation-timeline: view();

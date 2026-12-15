@@ -7,12 +7,12 @@ import FormActions from "@components/FormActions.astro";
 import GalleryPhotosField from "@components/GalleryPhotosField.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
 import StatusBadge from "@components/StatusBadge.astro";
-import { requirePermission } from "@lib/auth/guards";
+import { requireWebsiteAdmin } from "@lib/auth/guards";
 import { formatDateTime } from "@lib/format";
 import { getMediaCapabilities, getPublicMediaUrl } from "@lib/media";
 
 export const prerender = false;
-const session = await requirePermission(Astro, ["gallery.manage", "content.manage"]);
+const session = await requireWebsiteAdmin(Astro);
 if (!session) return Astro.redirect("/login/");
 const media = getMediaCapabilities(Astro);
 const uploadsReady = media.publicMediaConfigured && media.publicMediaDeliveryConfigured;

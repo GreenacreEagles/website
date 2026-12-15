@@ -2,11 +2,11 @@ import type { APIRoute } from "astro";
 import { z } from "zod";
 import { redirectWithMessage, uuidSchema } from "@lib/forms";
 import { requirePermission } from "@lib/auth/guards";
-import { MODULE_ROLE_KEYS, WEBSITE_MODULES } from "@lib/website-modules";
+const MODULE_ROLE_KEYS = ["website_admin"];
 
 export const prerender = false;
 
-const moduleKeys = ["website", "news", "events", "gallery", "social", "sponsors"] as const;
+const moduleKeys = ["website_admin"] as const;
 const schema = z.object({
   user_id: uuidSchema,
   module_keys: z.array(z.enum(moduleKeys)).max(20),
@@ -37,9 +37,10 @@ export const POST: APIRoute = async (context) => {
   }
 
   const roleByKey = new Map(roles.map((role) => [role.key, role.id]));
-  const desiredKeys = new Set(
-    parsed.data.module_keys.map((key) => WEBSITE_MODULES.find((module) => module.key === key)?.roleKey).filter(Boolean) as string[]
-  );
+  if (parsed.data.user_id === session.user.id || formData.get("access_form") !== "website") {
+    return context.redirect(redirectWithMessage("/admin/users/", "error", "Choose another account from the website administrator form."), 303);
+  }
+  const desiredKeys = new Set<string>(parsed.data.module_keys);
 
   const { data: assignments, error: assignmentError } = await session.supabase
     .from("user_role_assignments")
@@ -71,7 +72,7 @@ export const POST: APIRoute = async (context) => {
 
   for (const roleKey of desiredKeys) {
     const roleId = roleByKey.get(roleKey);
-    if (!roleId) continue;
+    if (!roleId) return context.redirect(redirectWithMessage(fallback,"error","Website administrator role unavailable."),303);
     const { error } = await session.supabase.rpc("assign_user_role", {
       target_user_id: parsed.data.user_id,
       target_role_id: roleId,
@@ -84,5 +85,5 @@ export const POST: APIRoute = async (context) => {
     if (error) return context.redirect(redirectWithMessage(fallback, "error", error.message), 303);
   }
 
-  return context.redirect(redirectWithMessage(fallback, "success", "Module access updated."), 303);
+  return context.redirect(redirectWithMessage(fallback, "success", "Website access updated."), 303);
 };

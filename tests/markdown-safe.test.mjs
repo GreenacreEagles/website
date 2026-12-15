@@ -21,3 +21,10 @@ test("safe markdown rejects javascript urls", () => {
   assert.doesNotMatch(html, /javascript:/i);
   assert.doesNotMatch(html, /<a /);
 });
+
+test("plain text can mix lines, bullets and URLs without blank separators", () => {
+  const html = renderSafeMarkdown("Club\r\n**Schedule**\n- First\n\u2022 Second\nVisit https://example.com\n\nEnd");
+  assert.match(html, /<p>Club<br \/><strong>Schedule<\/strong><\/p><ul><li>First<\/li><li>Second<\/li><\/ul>/);
+  assert.match(html, /<p>Visit <a href="https:\/\/example.com\/?"/);
+  assert.ok(html.endsWith("<p>End</p>"));
+});

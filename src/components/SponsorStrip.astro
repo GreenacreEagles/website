@@ -1,4 +1,5 @@
 ---
+import SafeMarkdown from "@components/SafeMarkdown.astro";
 import type { PublicSponsor } from "@lib/public-content";
 
 interface Props {
@@ -18,12 +19,8 @@ const initials = (name: string) =>
 <div class="tile-grid">
   {
     sponsors.map((sponsor) => (
-      <a
-        class="surface flex min-h-0 flex-col justify-between p-4 hover:border-eagles-green sm:p-5"
-        href={sponsor.website}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Visit ${sponsor.name} website`}
+      <article
+        class="linked-content surface flex min-h-0 flex-col justify-between p-4 hover:border-eagles-green sm:p-5"
       >
         {
           sponsor.logo ? (
@@ -36,10 +33,10 @@ const initials = (name: string) =>
         }
         <div class="mt-5">
           {sponsor.tier && <p class="text-xs font-black uppercase text-eagles-green">{sponsor.tier}</p>}
-          <h3 class="mt-1 font-display text-xl font-black uppercase leading-none">{sponsor.name}</h3>
-          {sponsor.description && <p class="mt-2 text-sm leading-6 text-eagles-ink/65">{sponsor.description}</p>}
+          <h3 class="mt-1 font-display text-xl font-black uppercase leading-none">{sponsor.website ? <a class="content-link" href={sponsor.website} target="_blank" rel="noopener noreferrer">{sponsor.name}</a> : sponsor.name}</h3>
+          {sponsor.description && <SafeMarkdown class="mt-2 text-sm leading-6 text-eagles-ink/65" content={sponsor.description} />}
         </div>
-      </a>
+      </article>
     ))
   }
 </div>

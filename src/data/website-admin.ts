@@ -1,9 +1,8 @@
-﻿export {
+export {
   WEBSITE_MODULES as websiteSections,
   eventTicketPermissions,
   sectionsFor,
   isWebsiteAdminPage,
   canManageAdministrators,
-  ADMINISTRATORS_SECTION,
-  MODULE_ROLE_KEYS
+  ADMINISTRATORS_SECTION
 } from "../lib/website-modules";

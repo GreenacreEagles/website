@@ -64,3 +64,9 @@ export const requirePermission = async (context: GuardContext, permissions: stri
   if (!session || session.isChildAccount || !hasAnyPermission(session.permissions, permissions)) return null;
   return session;
 };
+
+export async function requireWebsiteAdmin(context: GuardContext) {
+  const session = await getPortalSession(context);
+  if (!session || session.isChildAccount || !session.permissions.has("website.admin")) return null;
+  return session;
+}

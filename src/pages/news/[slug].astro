@@ -41,7 +41,7 @@ export const prerender = false;
         <a class="news-back" href="/news/">← Club news</a>
         <p class="story-meta">{article.category} · <time datetime={article.date}>{formatDate(new Date(article.date))}</time></p>
         <h1>{article.title}</h1>
-        <p class="story-deck">{article.summary}</p>
+        <SafeMarkdown class="story-deck" content={article.summary} />
       </div>
     </header>
     {article.image && !article.image.startsWith("/media/placeholders/") && <div class="section-shell article-photo"><img src={article.image} alt="" width="1200" height="675" /></div>}

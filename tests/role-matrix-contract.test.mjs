@@ -14,10 +14,10 @@ const guardedAdminRoutes = [
   "src/pages/api/admin/reorder.ts"
 ];
 
-test("admin write routes require an authenticated session (requireUser or requirePermission) before mutating data", () => {
+test("admin write routes require an authenticated session (requireUser, requirePermission or requireWebsiteAdmin) before mutating data", () => {
   for (const path of guardedAdminRoutes) {
     const source = read(path);
-    assert.match(source, /requireUser\(|requirePermission\(/, `${path} must call requireUser or requirePermission`);
+    assert.match(source, /requireUser\(|requirePermission\(|requireWebsiteAdmin\(/, `${path} must call requireUser, requirePermission or requireWebsiteAdmin`);
   }
 });
 

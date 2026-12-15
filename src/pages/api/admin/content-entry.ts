@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { requirePermission } from "@lib/auth/guards";
+import { requireWebsiteAdmin } from "@lib/auth/guards";
 import { redirectWithMessage } from "@lib/forms";
 import { createSupabaseServiceClient } from "@lib/supabase/server";
 import { writeAdminAudit } from "@lib/audit";
@@ -22,18 +22,16 @@ export const POST:APIRoute=async(context)=>{
   let destination="/admin/news/";
   const redirect=(type:"success"|"error",message:string)=>context.redirect(redirectWithMessage(destination,type,message),303);
   try{
-    const session=await requirePermission(context,["content.manage","coaching_resources.manage"]);
+    const session=await requireWebsiteAdmin(context);
     if(!session)return context.redirect("/login/",303);
     let formData:FormData;
     try{formData=await context.request.formData();}catch(cause){console.error("content form parsing failed",{cause,correlationId});return redirect("error","The submitted form could not be read.");}
     const raw=Object.fromEntries(formData);
-    const entity=raw.entity==="coaching_resource"?"coaching_resource":"article";
-    destination=entity==="article"?"/admin/news/":"/admin/coaching-resources/";
-    const permission=entity==="article"?"content.manage":"coaching_resources.manage";
-    const {data:allowed,error:permissionError}=await(session.supabase as any).rpc("has_any_permission",{required_keys:[permission]});
-    if(permissionError||allowed!==true)return context.redirect("/admin/",303);
+    if(raw.entity!=="article") return redirect("error","Choose a news article.");
+    const entity: string = raw.entity;
     const table=entity==="article"?"content_articles":"coaching_resources";
     const idResult=z.string().uuid().safeParse(raw.id);
+    if(raw.id && !idResult.success) return redirect("error","Invalid article ID.");
     const id=idResult.success?idResult.data:crypto.randomUUID();
     const service=session.supabase as any;
     let adminService:any=null;
@@ -42,6 +40,7 @@ export const POST:APIRoute=async(context)=>{
     if(idResult.success){
       const {data,error}=await service.from(table).select("*").eq("id",id).maybeSingle();
       if(error){console.error("content current-record read failed",{entity,code:error.code,message:error.message,correlationId});return redirect("error","The existing record could not be checked.");}
+      if (!data) return redirect("error","This article is no longer available. Refresh the list.");
       current=data;
       if(entity==="coaching_resource"&&current?.attachment_file_id){
         const {data:file,error:fileError}=await getAdminService().from("file_records").select("id,bucket,object_path,mime_type").eq("id",current.attachment_file_id).maybeSingle();
@@ -113,7 +112,7 @@ export const POST:APIRoute=async(context)=>{
       values={id,title:data.title,slug:safeSlug,resource_type:data.resource_type,visibility:data.visibility,summary:data.summary,body:{type:"plain_text",text:data.body},external_url:data.external_url,duration_minutes:data.duration_minutes,status:data.status,age_group_tags:splitList(data.age_group_tags),skill_level_tags:splitList(data.skill_level_tags),equipment_required:splitList(data.equipment_required),review_due_on:data.review_due_on,attachment_file_id:attachmentFileId,created_by:current?.created_by??session.user.id};
     }
 
-    const result=idResult.success?await service.from(table).update(values).eq("id",id):await service.from(table).insert(values);
+    const result=idResult.success?await service.from(table).update(values).eq("id",id).select("id").single():await service.from(table).insert(values);
     if(result.error){
       if(uploadedPublicKey)await deleteR2Object(getPublicMediaBucket(context),uploadedPublicKey,"article upload rollback");
       if(uploadedPrivate){await deleteR2Object(getPrivateMediaBucket(context),uploadedPrivate.object_path,"coaching upload rollback");await getAdminService().from("file_records").delete().eq("id",uploadedPrivate.id);}

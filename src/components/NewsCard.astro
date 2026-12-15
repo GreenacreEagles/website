@@ -1,16 +1,17 @@
 ---
+import SafeMarkdown from "@components/SafeMarkdown.astro";
 import { formatDate } from "@lib/content";
 import type { PublicArticle } from "@lib/public-content";
 interface Props { article: PublicArticle; featured?: boolean }
 const { article, featured = false } = Astro.props;
 const photo = article.image && !article.image.startsWith("/media/placeholders/") ? article.image : null;
 ---
-<a class:list={["press-story", { "press-feature": featured, "press-text-only": !photo }]} href={`/news/${article.slug}/`}>
+<article class:list={["press-story", "linked-content", { "press-feature": featured, "press-text-only": !photo }]} >
   {photo && <img src={photo} alt="" width="720" height="480" loading={featured ? "eager" : "lazy"} />}
   <div>
     <p class="story-meta">{article.category} · <time datetime={article.date}>{formatDate(new Date(article.date))}</time></p>
-    <h2>{article.title}</h2>
-    <p class="press-summary">{article.summary}</p>
+    <h2><a class="content-link" href={`/news/${article.slug}/`}>{article.title}</a></h2>
+    <SafeMarkdown class="press-summary" content={article.summary} />
     {featured && <span class="story-link">Read story →</span>}
   </div>
-</a>
+</article>

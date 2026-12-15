@@ -12,7 +12,7 @@ test("admin overview and navigation share the public website sections", () => {
   for (const view of ["src/pages/admin/index.astro", "src/layouts/PortalLayout.astro"]) {
     assert.match(read(view), /sectionsFor\(session\)/);
   }
-  assert.match(modules, /hasAnyPermission\(session\.permissions, module\.permissions\)/);
+  assert.match(modules, /session\.permissions\.has\("website\.admin"\)/);
   assert.match(read("src/data/website-admin.ts"), /sectionsFor/);
 });
 
@@ -33,7 +33,7 @@ test("event registrants are scoped to the authorised detail page", () => {
   const list = read("src/pages/admin/events.astro");
   const detail = read("src/pages/admin/events/[id].astro");
   assert.doesNotMatch(list, /from\("event_registrations"\)/);
-  assert.match(detail, /requirePermission\(Astro,\["events\.manage"\]\)/);
+  assert.match(detail, /requireWebsiteAdmin\(Astro\)/);
   assert.match(detail, /from\("event_registrations"\)/);
   assert.match(detail, /\.eq\("event_id",id\)/);
 });
@@ -52,7 +52,7 @@ test("social and coaching ordering cannot reorder a filtered subset", () => {
   const coaching = read("src/pages/admin/coaching-resources.astro");
   assert.match(social, /Social Profiles/);
   assert.match(social, /Social Posts/);
-  assert.match(social, /canPosts && !q/);
+  assert.match(social, /\{!q && <div .*Post order/);
   assert.match(coaching, /\{!q&&/);
   const form = read("src/components/AdminReorderForm.astro");
   assert.match(form, /dragstart/);
@@ -90,13 +90,14 @@ test("WWCC document access and review remain private and audited", () => {
   assert.match(read("src/pages/admin/volunteers.astro"), /clearance_type/);
 });
 
-test("user access supports module assignment without role dates", () => {
+test("user access supports one website admin role without role dates", () => {
   const page = read("src/pages/admin/users/[id].astro");
   const route = read("src/pages/api/admin/assign-modules.ts");
-  assert.match(page, /actionLabel="Assign modules"/);
+  assert.match(page, /name="access_form" value="website"/);
   assert.match(page, /name="module_keys"/);
   assert.match(page, /type="checkbox"/);
-  assert.match(page, /Save module access/);
+  assert.match(page, /value="website_admin"/);
+  assert.match(route, /const MODULE_ROLE_KEYS = \["website_admin"\]/);
   assert.doesNotMatch(page, /name="starts_at"|name="ends_at"/);
   assert.match(route, /formData\.getAll\("module_keys"\)/);
   assert.match(route, /rpc\("assign_user_role"/);

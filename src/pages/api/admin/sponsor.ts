@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { requirePermission } from "@lib/auth/guards";
+import { requireWebsiteAdmin } from "@lib/auth/guards";
 import { redirectWithMessage } from "@lib/forms";
 import { deleteR2Object, getPublicMediaBucket, getUploadedFile, sponsorLogoObjectKey, validatePublicImage, putPublicMediaObject } from "@lib/media";
 import { writeAdminAudit } from "@lib/audit";
@@ -30,7 +30,7 @@ export const POST: APIRoute = async (context) => {
   const redirect = (type: "success" | "error", message: string) =>
     context.redirect(redirectWithMessage(back, type, message), 303);
   try {
-  const session = await requirePermission(context, ["sponsors.manage"]);
+  const session = await requireWebsiteAdmin(context);
   if (!session) return context.redirect("/login/", 303);
 
   let form: FormData;
@@ -78,6 +78,7 @@ export const POST: APIRoute = async (context) => {
     return redirect("error", "Sponsor details could not be checked.");
   }
 
+  if (mode === "update" && !before) return redirect("error", "Sponsor no longer exists. Refresh the list.");
   const file = getUploadedFile(form.get("logo"));
   const removeLogo = form.get("remove_logo") === "on";
   let logoObjectKey = before?.logo_object_key ?? null;
@@ -111,7 +112,7 @@ export const POST: APIRoute = async (context) => {
     ...(before ? {} : { created_by: session.user.id })
   };
   const query = before ? service.from("sponsors").update(record).eq("id", id) : service.from("sponsors").insert(record);
-  const { error } = await query;
+  const { error } = await query.select("id").single();
   if (error && uploadedKey) await deleteR2Object(bucket, uploadedKey, "sponsor upload rollback");
   if (error) {
     console.error("sponsor database mutation failed", { code: error.code, message: error.message, details: error.details, table: "sponsors", mode: values.mode, id });

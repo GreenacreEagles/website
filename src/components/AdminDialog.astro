@@ -115,10 +115,15 @@ const buttonClass =
 
     document.addEventListener("submit", (event) => {
       const form = event.target;
-      if (!(form instanceof HTMLFormElement)) return;
+      if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+      if (form.getAttribute("aria-busy") === "true") {
+        event.preventDefault();
+        return;
+      }
       const submitter = event.submitter || form.querySelector("button[type='submit']");
       if (submitter instanceof HTMLButtonElement) {
-        submitter.disabled = true;
+        // Disabled submit buttons lose their name/value (including intent=delete).
+        submitter.setAttribute("aria-disabled", "true");
         submitter.dataset.originalLabel = submitter.textContent || "";
         submitter.textContent = submitter.dataset.loadingLabel || "Saving...";
       }

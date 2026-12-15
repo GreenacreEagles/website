@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { requirePermission } from "@lib/auth/guards";
+import { requireWebsiteAdmin } from "@lib/auth/guards";
 import { redirectWithMessage } from "@lib/forms";
 import {
   deleteR2Object,
@@ -48,10 +48,8 @@ const uploadPhotos = async (context: Parameters<APIRoute>[0], albumId: string, f
 export const POST: APIRoute = async (context) => {
   const correlationId = crypto.randomUUID();
   try {
-    const session = await requirePermission(context, ["gallery.manage", "content.manage"]);
+    const session = await requireWebsiteAdmin(context);
     if (!session) return context.redirect("/login/", 303);
-    const { data: allowed, error: permissionError } = await (session.supabase as any).rpc("has_any_permission", { required_keys: ["content.manage"] });
-    if (permissionError || allowed !== true) return context.redirect("/admin/", 303);
 
     const contentType = context.request.headers.get("content-type")?.toLowerCase() ?? "";
     if (!contentType.startsWith("multipart/form-data") && !contentType.startsWith("application/x-www-form-urlencoded")) {

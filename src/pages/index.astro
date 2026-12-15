@@ -1,4 +1,5 @@
 ---
+import SafeMarkdown from "@components/SafeMarkdown.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import HomepageHero from "@components/HomepageHero.astro";
 import PresentationVideo from "@components/PresentationVideo.astro";
@@ -31,15 +32,23 @@ const profiles = social?.profiles.length
 ---
 <BaseLayout title={site.name} description={site.description}>
   <HomepageHero>
-  <section class="community" id="one-club">
-    <div class="section-shell"><h1>One club.<br/><span>One community.</span></h1></div>
-  </section>
-  <section class="editorial section-shell">
-    <div class="story-image"><img src="/media/photos/club-awards.webp" width="800" height="534" loading="lazy" alt="Two Greenacre Eagles representatives holding a club trophy" /></div>
-    <div class="story-text"><h2>More than<br/>football.</h2>
-      <p>At Allum Park, junior and senior players come together to learn the game and compete for Greenacre. Along the touchline, families, coaches and volunteers turn match days into friendships.</p>
-    </div>
-  </section>
+    <section id="one-club" class="club-opening" aria-labelledby="club-name">
+      <div class="section-shell opening-copy">
+        <p class="club-kicker">Allum Park &nbsp; / &nbsp; Greenacre, NSW</p>
+        <h1 id="club-name">Greenacre<br/><span>Eagles FC</span></h1>
+        <p class="opening-line">One club. One community.</p>
+        <div class="opening-links">
+          <a class="join-button" href="/news/">Latest news <span aria-hidden="true">&rarr;</span></a>
+          <a class="text-link" href="/events/">Upcoming events <span aria-hidden="true">&rarr;</span></a>
+        </div>
+      </div>
+    </section>
+    <section class="editorial section-shell">
+      <div class="story-image"><img src="/media/photos/club-awards.webp" width="800" height="534" loading="lazy" alt="Two Greenacre Eagles representatives holding a club trophy" /></div>
+      <div class="story-text"><div class="club-kicker">Our club</div><h2>More than<br/>football.</h2>
+        <p>At Allum Park, junior and senior players come together to learn the game and compete for Greenacre. Along the touchline, families, coaches and volunteers turn match days into friendships.</p>
+      </div>
+    </section>
   </HomepageHero>
   <section class="registration" aria-labelledby="register-heading">
     <div class="section-shell registration-inner">
@@ -57,12 +66,12 @@ const profiles = social?.profiles.length
       loading="lazy" width="1080" height="1350" alt="Eagles teammates celebrating on the pitch" />
     <h2>Social hub.</h2>
     {social?.posts.length ? <div class="post-list">
-      {social.posts.map(post => <a href={post.postUrl} target="_blank" rel="noopener noreferrer">
+      {social.posts.map(post => <article class="linked-content">
         {post.imageUrl && <img loading="lazy" src={post.imageUrl} alt={post.imageAltText ?? ""} />}
-        <div><small>{post.platform}</small><h3>{post.title || post.caption || "Club update"}</h3>
-        {post.title && post.caption && <p>{post.caption}</p>}</div>
+        <div><small>{post.platform}</small><h3><a class="content-link" href={post.postUrl} target="_blank" rel="noopener noreferrer">{post.title || "Club update"}</a></h3>
+        {post.caption && <SafeMarkdown content={post.caption} />}</div>
         <Icon name="arrowUpRight" class="h-5 w-5" />
-      </a>)}
+      </article>)}
     </div> : <p class="social-intro">Follow the Eagles for match-day moments and news from around the club.</p>}
     <div class="profile-list">{profiles.map(link => <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>
   </section>

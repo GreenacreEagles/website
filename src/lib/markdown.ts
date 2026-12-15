@@ -14,7 +14,7 @@ const ESCAPE_MAP: Record<string, string> = {
 
 export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ESCAPE_MAP[char] ?? char);
 
-const isSafeHttpUrl = (value: string) => {
+export const isSafeHttpUrl = (value: string) => {
   try {
     const url = new URL(value);
     return url.protocol === "https:" || url.protocol === "http:";
@@ -35,7 +35,7 @@ const inlineMarkdown = (raw: string) => {
     return token;
   };
 
-  let text = raw.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, href: string) => {
+  let text = raw.replaceAll("\u0000", "").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, href: string) => {
     const safeLabel = escapeHtml(label);
     if (!isSafeHttpUrl(href)) return safeLabel;
     return park(externalLink(href, safeLabel));
@@ -68,25 +68,25 @@ export const renderSafeMarkdown = (source: string | null | undefined): string =>
   const input = String(source ?? "").replace(/\r\n/g, "\n").trim();
   if (!input) return "";
 
-  const blocks = input.split(/\n{2,}/);
   const html: string[] = [];
-
-  for (const block of blocks) {
-    const lines = block.split("\n").map((line) => line.trimEnd());
-    const bulletItems = lines.every((line) => /^[-*]\s+/.test(line.trim()));
-    const numberedItems = lines.every((line) => /^\d+\.\s+/.test(line.trim()));
-
-    if (bulletItems) {
-      html.push(renderList(lines.map((line) => line.trim().replace(/^[-*]\s+/, "")), false));
-      continue;
-    }
-    if (numberedItems) {
-      html.push(renderList(lines.map((line) => line.trim().replace(/^\d+\.\s+/, "")), true));
-      continue;
-    }
-
-    html.push(`<p>${inlineMarkdown(lines.join("\n"))}</p>`);
+  let lines: string[] = [];
+  let kind = "paragraph";
+  function flush() {
+    if (!lines.length) return;
+    html.push(kind === "paragraph" ? '<p>' + inlineMarkdown(lines.join("\n")) + '</p>' : renderList(lines, kind === "ordered"));
+    lines = [];
   }
-
+  for (const line of input.split("\n")) {
+    if (!line.trim()) {
+      flush();
+      continue;
+    }
+    const marker = line.match(/^\s*([-*\u2022]|\d+\.)\s+/);
+    const next = !marker ? "paragraph" : marker[1].endsWith(".") ? "ordered" : "bullet";
+    if (next !== kind) flush();
+    kind = next;
+    lines.push(line.slice(marker?.[0].length ?? 0).trimEnd());
+  }
+  flush();
   return html.join("");
 };

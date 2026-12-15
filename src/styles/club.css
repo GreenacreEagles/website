@@ -15,7 +15,6 @@
   --pine: #08251a;
   --green: #088a68;
   --bar-height: 4.5rem;
-  --acid: #b5f52a;
   --paper: #f5f5f0;
   --display: "Barlow Condensed", Impact, sans-serif;
   background: var(--paper);
@@ -30,31 +29,31 @@
 .club-site .bg-eagles-mist {background:var(--paper)}
 .club-site .bg-eagles-pine {background:var(--pine)}
 .club-site .text-eagles-green {color:#006834}
-.club-site .text-eagles-lime {color:var(--acid)}
+.club-site .text-eagles-lime {color:var(--paper)}
 .club-site .eyebrow,.club-kicker {font:800 .72rem/1.4 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .club-site .surface,.club-site .dark-surface {border-radius:0;box-shadow:none}
 .club-site main [style*="border-radius"],.club-site header [style*="border-radius"] {border-radius:0!important}
 .club-site .surface {border-color:#cbd2c8}
 .club-site a.surface:hover,.club-site button.surface:hover {border-color:var(--green)}
-.club-site footer {border-top:4px solid var(--acid);background:var(--ink)}
+.club-site footer {border-top:4px solid var(--green);background:var(--ink)}
 .club-site :focus-visible {outline:3px solid #007a3d;outline-offset:3px;box-shadow:0 0 0 3px white}
 .skip-link {position:fixed;z-index:99;left:1rem;top:-5rem;padding:.7rem 1rem;background:white}
 .skip-link:focus {top:1rem}
-.club-site .club-masthead {border-bottom:.45rem solid var(--acid);background:var(--pine)}
+.club-site .club-masthead {border-bottom:.45rem solid var(--green);background:var(--pine)}
 .club-masthead .section-shell > div:first-child > :is(p,h1),.article-lead .section-shell > div > :is(h1,p) {color:white}
-.club-masthead .section-shell > div:first-child > p:first-child {color:var(--acid)}
+.club-masthead .section-shell > div:first-child > p:first-child {color:var(--paper)}
 .club-site .about-lead {border-bottom:1px solid #bac7bc}
 .club-site .about-lead img {box-shadow:none}
 .club-site .club-masthead .bg-eagles-pine {background:white;color:var(--pine)}
-.club-site .club-masthead .bg-eagles-pine:hover {background:var(--acid)}
+.club-site .club-masthead .bg-eagles-pine:hover {background:var(--green);color:#000}
 .club-site .shop-lead {min-height:55svh;display:grid;align-items:center}
 .shop-lead .page-title {max-width:10ch}
 .shop-lead .page-title + p {max-width:45ch}
 .canteen-lead {background:var(--paper);border-left:clamp(.5rem,3vw,4rem) solid var(--green)}
 .kit-lead {background:var(--pine) url("/media/brand/greenacre-eagles-logo-224.webp") no-repeat 85% center;background-size:clamp(8rem,18vw,16rem)}
 .kit-lead .section-shell > :is(p,h1) {color:white}
-.kit-lead .section-shell > .eyebrow {color:var(--acid)}
-.kit-lead .bg-eagles-pine {background:var(--acid);color:var(--ink)}
+.kit-lead .section-shell > .eyebrow {color:var(--paper)}
+.kit-lead .bg-eagles-pine {background:var(--green);color:#000}
 .club-site .contact-lead {background:var(--paper);border-top:5px solid var(--green)}
 .contact-lead .surface {border-left:4px solid var(--green)}
 @media(max-width:700px){
@@ -121,3 +120,11 @@
 .footer-base { align-items: center; }
 .footer-utilities { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
 .footer-utilities a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.linked-content { position: relative; }
+.linked-content .content-link::after { content: ""; position: absolute; inset: 0; }
+.safe-markdown { overflow-wrap: anywhere; }
+.safe-markdown > * + * { margin-top: .85em; }
+.safe-markdown ul { list-style: disc; padding-left: 1.4em; }
+.safe-markdown ol { list-style: decimal; padding-left: 1.4em; }
+.safe-markdown a { position: relative; z-index: 1; text-decoration: underline; text-underline-offset: .16em; }

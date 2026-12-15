@@ -1,3 +1,4 @@
+import { isSafeHttpUrl } from "./markdown";
 import { createClient } from "@supabase/supabase-js";
 import { site as fallbackSite } from "@data/site";
 import type { Database } from "../types/database.types";
@@ -77,8 +78,8 @@ export async function fetchClubWebsiteSettings(): Promise<ClubWebsiteSettings> {
       association: data.association || base.association,
       tagline: data.tagline || base.tagline,
       description: data.description || base.description,
-      registration_url: data.registration_url || base.registration_url,
-      expression_of_interest_url: data.expression_of_interest_url || null,
+      registration_url: isSafeHttpUrl(data.registration_url) ? data.registration_url : base.registration_url,
+      expression_of_interest_url: isSafeHttpUrl(data.expression_of_interest_url) ? data.expression_of_interest_url : null,
       about_summary: data.about_summary || base.about_summary,
       join_summary: data.join_summary || base.join_summary,
       contact_summary: data.contact_summary || base.contact_summary,

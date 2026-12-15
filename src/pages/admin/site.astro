@@ -3,12 +3,12 @@ import AdminFeedback from "@components/AdminFeedback.astro";
 import AdminPageHeader from "@components/AdminPageHeader.astro";
 import FormActions from "@components/FormActions.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
-import { requirePermission } from "@lib/auth/guards";
+import { requireWebsiteAdmin } from "@lib/auth/guards";
 import { fetchClubWebsiteSettings } from "@lib/site-settings";
 
 export const prerender = false;
 
-const session = await requirePermission(Astro, ["website_settings.manage"]);
+const session = await requireWebsiteAdmin(Astro);
 if (!session) return Astro.redirect("/login/");
 
 const settings = await fetchClubWebsiteSettings();

@@ -1,20 +1,17 @@
-<div class="cinema cinema-gesc" data-film="gesc5" data-frames="107">
+<div id="eagle-film" class="cinema cinema-gesc" data-film="eagle-v2" data-frames="157">
   <div class="cinema-stage">
     <div class="cinema-screen">
       <picture>
-        <source media="(max-aspect-ratio: 3/4) and (prefers-reduced-motion: reduce)" srcset="/media/film/gesc5/portrait/106.webp" />
-        <source media="(max-aspect-ratio: 3/4)" srcset="/media/film/gesc5/portrait/00.webp" />
-        <source media="(prefers-reduced-motion: reduce)" srcset="/media/film/gesc5/full/106.webp" />
-        <img src="/media/film/gesc5/full/00.webp" fetchpriority="high"
-        width="1920" height="1080"
-        alt="A football with the Greenacre Eagles crest" />
+        <source media="(prefers-reduced-motion: reduce)" srcset="/media/film/eagle-v2/156.webp" />
+        <img src="/media/film/eagle-v2/00.webp" fetchpriority="high"
+        width="1280" height="720"
+        alt="An eagle carrying a football bearing the Greenacre Eagles crest" />
       </picture>
       <video muted playsinline preload="auto" aria-hidden="true"></video>
       <canvas hidden width="1" height="1" aria-hidden="true"></canvas>
     </div>
-    <a class="cinema-skip" href="#one-club" aria-label="Continue to One Club, One Community">↓</a>
   </div>
-  <div class="cinema-content"><slot /></div>
+  <div class="film-story"><slot /></div>
   <script is:inline>
     if (matchMedia("(prefers-reduced-motion: no-preference)").matches && !navigator.connection?.saveData) {
       document.currentScript.closest("[data-film]").classList.add("scrub");

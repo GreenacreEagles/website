@@ -5,7 +5,6 @@ export function mountHero(film: HTMLElement) {
   if (!video || !stage || !poster) return;
 
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-  const portrait = matchMedia("(max-aspect-ratio: 3/4)");
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   const frames = Number(film.dataset.frames);
   let nearby = false;
@@ -22,7 +21,7 @@ export function mountHero(film: HTMLElement) {
   let fallback: (() => void) | undefined;
   let seekStartedAt = 0;
   const seekSamples: number[] = [];
-  let lastSeekAt = 0;
+
 
   function seek() {
     if (fallback) {
@@ -30,19 +29,10 @@ export function mountHero(film: HTMLElement) {
       return;
     }
     if (!nearby || !track || video!.seeking || video!.readyState < 2) return;
-    const now = performance.now();
-    // Throttle seeks while scrolling quickly so decode work cannot pile up.
-    if (now - lastSeekAt < 32 && Math.abs(target - displayed) < 3) return;
-    const next = Math.abs(target - displayed) > 4
-      ? displayed + Math.sign(target - displayed) * Math.min(3, Math.abs(target - displayed))
-      : target;
-    const time = (next + 0.25) / 30;
-    if (Math.floor(video!.currentTime * 30) === next) {
-      displayed = next;
-      return;
-    }
-    lastSeekAt = now;
-    seekStartedAt = now;
+    // Coalesce wheel and touch input while decoding. Always land on the exact frame.
+    if (displayed === target) return;
+    const time = (target + 0.25) / 30;
+    seekStartedAt = performance.now();
     video!.currentTime = time;
   }
 
@@ -74,7 +64,8 @@ export function mountHero(film: HTMLElement) {
 
   function measure() {
     start = film.getBoundingClientRect().top + scrollY;
-    distance = Math.max(1, film.offsetHeight - stage!.offsetHeight * 1.55);
+    // Finish before the banner enters, including the space below portrait footage.
+    distance = Math.max(1, film.offsetHeight - window.innerHeight - stage!.offsetHeight * 0.08);
     schedule();
   }
 
@@ -92,7 +83,7 @@ export function mountHero(film: HTMLElement) {
   function configure() {
     const enabled = motion.matches && !connection?.saveData;
     film.classList.toggle("scrub", enabled);
-    const next = enabled && nearby && poster!.complete ? (portrait.matches ? "portrait" : "full") : "";
+    const next = enabled && nearby && poster!.complete ? "scroll" : "";
     if (next === track) return;
     track = next;
     film.classList.remove("decoded");
@@ -102,6 +93,8 @@ export function mountHero(film: HTMLElement) {
     controller?.abort();
     fallback = undefined;
     seekSamples.length = 0;
+    displayed = 0;
+    seekStartedAt = 0;
     if (canvas && !canvas.hidden) {
       canvas.hidden = true;
       canvas.width = canvas.height = 1;
@@ -117,7 +110,7 @@ export function mountHero(film: HTMLElement) {
       useFrameFallback();
       return;
     }
-    loadFilm("/media/film/" + film.dataset.film + "/" + track + "-scrub-v1.mp4", signal).catch(() => {
+    loadFilm("/media/film/" + film.dataset.film + "/" + track + ".mp4", signal).catch(() => {
       if (!signal.aborted) useFrameFallback();
     });
     measure();
@@ -134,7 +127,7 @@ export function mountHero(film: HTMLElement) {
       URL.revokeObjectURL(objectUrl);
       objectUrl = "";
     }
-    const directory = "/media/film/" + film.dataset.film + "/" + track + "/";
+    const directory = "/media/film/" + film.dataset.film + "/";
     let busy = false;
     let painted = -1;
     // Some engines advertise H.264 but reject Blob playback. Present each decoded
@@ -177,7 +170,7 @@ export function mountHero(film: HTMLElement) {
   video.addEventListener("seeked", () => {
     displayed = Math.floor(video!.currentTime * 30);
     noteSeekCompleted();
-    seek();
+    if (displayed !== target) schedule();
   });
   video.addEventListener("error", () => {
     if (!objectUrl || !video.error) return;
@@ -186,7 +179,6 @@ export function mountHero(film: HTMLElement) {
   });
   poster.addEventListener("load", configure);
   motion.addEventListener("change", configure);
-  portrait.addEventListener("change", configure);
   const sizes = new ResizeObserver(measure);
   sizes.observe(film);
   sizes.observe(stage);

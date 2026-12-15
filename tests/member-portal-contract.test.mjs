@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 test("child accounts have no website administration links", async () => {
-  const sections = await read("src/data/website-admin.ts");
+  const sections = await read("src/lib/website-modules.ts");
   assert.match(sections, /if \(session.isChildAccount\) return \[\]/);
   const layout = await read("src/layouts/PortalLayout.astro");
   assert.doesNotMatch(layout, /Wallet|Canteen Staff|Family groups|Member home/);
