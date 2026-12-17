@@ -1,27 +1,19 @@
 ---
+import BrochureHeading from "@components/BrochureHeading.astro";
+import ContactMark from "@components/ContactMark.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
-import ButtonLink from "@components/ButtonLink.astro";
-import Icon from "@components/Icon.astro";
-import SectionHeading from "@components/SectionHeading.astro";
 
-export const prerender = true;
+export const prerender = false;
 ---
 
-<BaseLayout title="Volunteering" description="How to volunteer with Greenacre Eagles FC and add a Working With Children Check.">
-  <section class="section-pad bg-white">
-    <div class="section-shell grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)] lg:items-start">
-      <div class="min-w-0">
-        <SectionHeading eyebrow="Volunteering" title="Help the Eagles on match day" intro="Parents and supporters keep training and match days running. Talk to the club if you would like to help." />
-        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="/login/?returnTo=%2Fportal%2Froles%2F%23wwcc">Add your Working With Children Check</ButtonLink>
-          <ButtonLink href="/contact/" variant="secondary">Contact the club</ButtonLink>
-        </div>
-      </div>
-      <article class="surface min-w-0 p-5 md:p-7">
-        <Icon name="shield" class="h-9 w-9 text-eagles-green" />
-        <h2 class="mt-4 break-words panel-title">Working With Children Check</h2>
-        <p class="mt-4 text-base leading-7 text-eagles-ink/70">If you volunteer with children, sign in and add your NSW Working With Children Check. The club confirms it before you start.</p>
-      </article>
+<BaseLayout title="Volunteering" description="How to volunteer with Greenacre Eagles FC on training nights and match days.">
+  <BrochureHeading title="Help the" accent="Eagles." intro="Parents and supporters help with everything from setting up the ground to packing away after the final whistle.">
+    <div slot="lead" class="lead-actions">
+      <a class="spread-button" href="/contact/?type=volunteering">Ask about volunteering <ContactMark name="flight" /></a>
+      <a class="lead-link" href="/about/">About our club <ContactMark name="scarf" /></a>
     </div>
-  </section>
+    <h2 class="spread-title">On match day</h2>
+    <p class="spread-copy">Let us know what you can help with and when you’re available.</p>
+    <img class="spread-photo" src="/media/photos/matchday.webp" alt="Eagles teammates celebrating on the pitch" />
+  </BrochureHeading>
 </BaseLayout>

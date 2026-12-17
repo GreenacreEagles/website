@@ -1,52 +1,36 @@
 ---
+import BrochureHeading from "@components/BrochureHeading.astro";
+import ContactMark from "@components/ContactMark.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
-import ButtonLink from "@components/ButtonLink.astro";
-import Icon from "@components/Icon.astro";
 import SafeMarkdown from "@components/SafeMarkdown.astro";
-import SectionHeading from "@components/SectionHeading.astro";
 import { resolvePublicSite } from "@lib/site-settings";
 
 export const prerender = false;
 const site = await resolvePublicSite();
-const interestHref = site.expressionOfInterestUrl || `mailto:${site.contactEmail}?subject=${encodeURIComponent("Expression of interest")}`;
+const interestHref = site.expressionOfInterestUrl || "/contact/?type=registrations";
 ---
 
-<BaseLayout title="Join or Register" description={`Register interest to play with ${site.name}.`}>
-  <section class="section-pad bg-eagles-mist text-eagles-ink">
-    <div class="section-shell grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
-      <div>
-        <p class="text-sm font-black uppercase text-eagles-green">Join the club</p>
-        <h1 class="mt-4 page-title">Pull on green, black, and white</h1>
-        <div class="mt-6 text-xl leading-9 text-eagles-ink/75">
-          <SafeMarkdown content={site.joinSummary} />
-        </div>
-        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href={site.registrationUrl}>Register on PlayFootball</ButtonLink>
-          <ButtonLink href={interestHref} variant="secondary">Expression of interest</ButtonLink>
-        </div>
-      </div>
-      <img src="/media/photos/508338727_18345027943095212_4785406490655999984_n.jpg" alt="" class="aspect-[4/3] max-h-[28rem] w-full object-cover shadow-match-card lg:aspect-auto lg:h-full lg:min-h-0" style="border-radius:8px" />
-    </div>
-  </section>
-  <section class="section-pad bg-white">
-    <div class="section-shell grid gap-10 lg:grid-cols-[.9fr_1.1fr]">
-      <div>
-        <SectionHeading eyebrow="Pathway" title="How registration works" intro="Use the official PlayFootball registration link, or contact the club if you need help choosing an age group." />
-        <div class="mt-8 grid gap-4">
-          {["Open the club registration link", "Create or sign in to a Football Account", "Choose the right product for your age group", "Contact the club if you need guidance"].map((step) => (
-            <div class="flex gap-3 border border-eagles-line bg-eagles-mist p-4" style="border-radius:8px">
-              <Icon name="checkCircle" class="mt-1 h-5 w-5 shrink-0 text-eagles-green" />
-              <p class="font-bold text-eagles-ink">{step}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div class="surface grid gap-5 p-6">
-        <h2 class="card-title">Need help?</h2>
-        <p class="text-eagles-ink/70">Email the club and include the player's age group and preferred contact number.</p>
-        <a class="font-black text-eagles-green" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
-        <ButtonLink href="/contact/">Contact page</ButtonLink>
+<BaseLayout title="Registration" description={`Register yourself or your child to play with ${site.name}.`}>
+  <BrochureHeading title="Join the" accent="Eagles.">
+    <div slot="lead">
+      <SafeMarkdown class="spread-intro" content={site.joinSummary} />
+      <div class="lead-actions">
+        <a class="spread-button" href={site.registrationUrl}>Register on PlayFootball <ContactMark name="flight" /></a>
+        <a class="lead-link" href={interestHref}>{site.expressionOfInterestUrl ? "Expression of interest" : "Ask about registration"} <ContactMark name="wing" /></a>
       </div>
     </div>
-  </section>
+    <h2 class="spread-title">How registration works <ContactMark name="kit" /></h2>
+    <ol class="registration-steps">
+      <li>Open the club registration link.</li>
+      <li>Create or sign in to a Football Account.</li>
+      <li>Select the player and their age group.</li>
+      <li>Check the details before you submit.</li>
+    </ol>
+    <div class="spread-copy">
+      <h2>Need help?</h2>
+      <p>Email <a href={"mailto:" + site.contactEmail}>{site.contactEmail}</a> with the player’s age group and your preferred contact number.</p>
+      <a class="story-link" href="/contact/?type=registrations">Contact us <ContactMark name="flight" /></a>
+    </div>
+    <img class="spread-photo" src="/media/photos/508338727_18345027943095212_4785406490655999984_n.jpg" alt="A Greenacre Eagles player on the pitch" loading="lazy" />
+  </BrochureHeading>
 </BaseLayout>

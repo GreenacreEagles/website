@@ -1,88 +1,166 @@
-@font-face {
-  font-family: "Barlow Condensed Black";
-  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2") format("woff2");
-  font-weight: 900;
-  font-display: swap;
+/* Keep the heading in view alongside long lists, with natural scrolling for tall content. */
+.brochure .spread-lead {
+  padding: 0;
+  container-type: inline-size;
 }
-.brochure-heading, .story-opener {
-  background: var(--pine);
-  color: var(--paper);
+.brochure-lead {
+  position: sticky;
+  top: var(--bar-height);
+  isolation: isolate;
+  overflow: clip;
+  min-height: min(100%, calc(100svh - var(--bar-height)));
+  padding: var(--space) var(--inset) var(--space) var(--edge);
 }
-.brochure-heading-inner {
-  display: grid;
-  gap: 2rem;
+.brochure-lead .pitch-lines { bottom: -8rem; right: -7rem; }
+.club-site .brochure h1 {
+  font-size: min(9vw, calc((100cqi - var(--edge) - var(--inset)) * .218));
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.club-site .brochure .article-title {
+  font-size: clamp(2.75rem, 4.6vw, 5rem);
+  line-height: .96;
+}
+.spread-body {
+  min-width: 0;
+  padding: var(--space) var(--edge) var(--space) var(--inset);
+  overflow-wrap: anywhere;
+}
+.spread-body > * + *, .lead-actions, .lead-invitation, .club-channels, .spread-stat {
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+.lead-actions, .lead-link, .spread-button, .spread-stat, .story-link, .news-back, .empty-note {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding-block: clamp(2.5rem, 6vw, 6rem);
+  gap: .9rem;
 }
-.club-site :is(.brochure-heading,.story-opener) h1 {
-  font: 900 clamp(3.8rem, 9vw, 9rem)/.88 "Barlow Condensed Black", var(--display);
-  letter-spacing: -.035em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.brochure-heading h1 + p, .story-deck {
-  max-width: 48ch;
-  margin-top: 1.25rem;
-  font-size: clamp(1rem, 1.4vw, 1.25rem);
-  line-height: 1.6;
-}
-.brochure-heading a { margin-top: 1.5rem; }
-.heading-photo { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
-.club-site[data-page=news] .brochure-heading { background: var(--paper); color: var(--ink); }
-.club-site[data-page=news] .brochure-heading-inner { padding-bottom: 2rem; }
-.publication-list, .calendar-list, .partner-directory, .gallery-edition {
-  padding-block: clamp(2rem, 5vw, 5rem);
-}
-.press-list { display: grid; gap: clamp(1.5rem, 3vw, 3rem); }
-.press-story { display: grid; align-content: start; gap: 1rem; min-width: 0; }
-.press-story > img, .article-photo img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16/9;
-  object-fit: cover;
-}
-.press-story h2, .calendar-entry h2, .album-name {
-  font-size: clamp(1.8rem, 3.5vw, 3.3rem);
-  line-height: 1;
+.lead-actions { gap: 1rem 1.6rem; }
+.lead-link, .spread-button, .news-back, .story-link {
+  width: fit-content;
+  min-height: 44px;
+  font-size: .95rem;
   font-weight: 800;
+}
+.spread-button {
+  background: var(--paper);
+  color: var(--pine);
+  min-height: 3.5rem;
+  padding: .75rem 1.2rem;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.spread-button:hover { background: #96ddc2; }
+.spread-button:active { background: white; }
+.brochure :is(.lead-link,.spread-button,.news-back,.story-link,.club-channels) svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  flex: none;
+}
+.lead-link svg, .news-back svg, .spread-stat svg, .club-channels svg { color: #96ddc2; }
+.lead-invitation, .spread-stat { padding-top: 1.5rem; border-top: 1px solid #ffffff42; }
+.lead-invitation p { max-width: 38ch; line-height: 1.65; margin-bottom: 1.5rem; }
+.spread-stat { font-weight: 700; }
+.club-channels a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1.15rem;
+  border-top: 1px solid #ffffff42;
+  font-weight: 800;
+  font-size: 1.15rem;
   overflow-wrap: anywhere;
 }
-.press-story:hover h2, .album-cover:hover .album-name { text-decoration: underline; text-decoration-thickness: .06em; }
+.club-channels small { display: block; margin-top: .2rem; font-size: .9rem; font-weight: 500; }
+.club-channels a:hover, .lead-link:hover, .news-back:hover { color: #96ddc2; text-decoration: underline; }
+.club-site .spread-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  padding-bottom: 1.35rem;
+  border-bottom: 2px solid var(--green);
+  font-size: clamp(2.2rem, 3.35vw, 3.5rem);
+  line-height: .98;
+}
+.spread-title svg, .empty-note svg { flex: none; color: #006749; }
+.spread-copy, .press-summary, .article-reading, .empty-note, .calendar-entry {
+  font-size: clamp(1rem, 1.15vw, 1.15rem);
+  line-height: 1.7;
+}
+.spread-copy p + p, .article-reading p + p { margin-top: 1.1rem; }
+.spread-copy a, .article-reading a, .story-link:hover {
+  text-underline-offset: .2em;
+  text-decoration: underline;
+  font-weight: 800;
+  color: #006749;
+}
+.spread-photo, .press-story > img, .calendar-entry img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(62svh, 32rem);
+  margin-inline: auto;
+  object-fit: contain;
+}
+.registration-steps { counter-reset: step; margin-top: 0; }
+.registration-steps li {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: 1.15rem;
+  border-bottom: 1px solid #b7c4bc;
+  font-weight: 650;
+}
+.registration-steps li::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  font: 800 1.75rem/1 var(--display);
+  color: #006749;
+}
 .story-meta, .album-count, .calendar-entry time {
-  color: #126046;
+  color: #006749;
   font-weight: 800;
   font-size: .8rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
-.press-story h2 { margin-block: .55rem; }
-.press-summary { max-width: 55ch; line-height: 1.65; }
-.press-feature { background: var(--pine); color: var(--paper); gap: 0; }
-.press-feature > div { padding: clamp(1.5rem, 4vw, 4rem); align-self: center; }
-.press-feature .story-meta, .story-opener .story-meta { color: #ade0c9; }
-.press-story.press-text-only { grid-template-columns: 1fr; border-top: 2px solid var(--green); }
-.press-text-only:not(.press-feature) { padding-top: 1rem; }
-.press-feature h2 { font-size: clamp(2.4rem, 4.4vw, 4.6rem); }
-.story-link { display: inline-block; margin-top: 1rem; font-weight: 800; }
-.story-opener { padding-block: clamp(2rem, 5vw, 5rem); }
-.news-back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
-.story-opener .story-meta { margin-block: 1.25rem .8rem; }
-.club-site .story-opener h1 { max-width: 21ch; font-size: clamp(2.8rem, 6.5vw, 6.5rem); }
-.article-photo { padding-top: clamp(1rem, 3vw, 2rem); }
-.article-photo img { height: auto; max-height: 72svh; aspect-ratio: auto; object-fit: contain; background: var(--paper); }
-.club-site .article-reading { max-width: 48rem; padding-block: clamp(2.5rem, 5vw, 5rem); }
-.calendar-empty, .calendar-entry { border-block-start: 2px solid var(--green); padding-block: 1.5rem; }
-.calendar-empty { font-size: 1.1rem; }
-.calendar-entry { display: grid; gap: 1rem; align-items: start; }
-.calendar-entry img { width: 100%; max-width: 16rem; aspect-ratio: 3/2; object-fit: cover; }
-.calendar-entry p { margin-top: .5rem; max-width: 56ch; }
-.calendar-entry:hover .story-link { text-decoration: underline; }
-.club-site[data-page=gallery] main { background: var(--ink); color: var(--paper); }
-.club-site[data-page=gallery] .brochure-heading { background: var(--ink); }
-.club-site[data-page=gallery] .brochure-heading-inner { border-bottom: 1px solid #ffffff42; padding-bottom: 2rem; }
-.album-spread { display: grid; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+.news-back { margin-bottom: 1.5rem; }
+.news-back svg { transform: rotate(180deg); }
+.brochure-lead .story-meta { color: #96ddc2; margin-top: 1.5rem; }
+.story-link { margin-top: 1rem; color: #006749; }
+.press-story + .press-story, .calendar-entry + .calendar-entry, .social-entry + .social-entry {
+  padding-top: 2rem;
+  margin-top: 2rem;
+  border-top: 1px solid #b7c4bc;
+}
+.press-story > div, .social-entry .story-meta, .empty-note {
+  border-top: 2px solid var(--green);
+  padding-top: 1.2rem;
+}
+.social-entry img + .story-meta, .press-story > img + div, .calendar-entry img { margin-top: 1.5rem; }
+.spread-title + .social-entry:not(:has(img)) .story-meta { padding-top: 0; border: 0; }
+.press-story h2, .calendar-entry h2, .spread-copy h2, .social-entry h3, .article-reading :is(h2,h3) {
+  margin-block: .55rem;
+  font-size: clamp(2rem, 2.8vw, 3rem);
+  line-height: 1.02;
+}
+.press-feature h2 { font-size: clamp(2.25rem, 3.5vw, 3.8rem); }
+.press-story:hover h2, .calendar-entry:hover .story-link, .album-cover:hover .album-name {
+  text-decoration: underline;
+  text-decoration-thickness: .06em;
+}
+.empty-note { flex-wrap: nowrap; margin-bottom: 2rem; }
+.album-spread { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 2rem 1.5rem; }
 .album-cover { display: block; width: 100%; min-width: 0; text-align: left; }
-.album-cover > img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
-.album-caption { display: flex; flex-direction: column; gap: .4rem; padding-top: .85rem; }
-.album-count { color: #ade0c9; }
+.album-cover > img { width: 100%; aspect-ratio: 3/4; object-fit: contain; background: #e4e8e2; }
+.album-caption { display: grid; gap: .4rem; padding-top: .85rem; border-top: 2px solid var(--green); }
+.album-name { font: 800 clamp(1.6rem, 2.25vw, 2.5rem)/1 var(--display); }
+body:has([data-gallery-dialog][open]) { overflow: hidden; }
+[data-gallery-step]:disabled { opacity: .55; cursor: default; }
+.gallery-dialog figure img { max-height: min(60dvh, 40rem); }
 .partner-directory .tile-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
 .partner-directory .surface {
   display: grid;
@@ -96,19 +174,21 @@
 .partner-directory .surface img { background: white; height: clamp(5rem, 9vw, 8rem); object-position: center; padding: .6rem; }
 .partner-directory .surface > :last-child { margin-top: 0; }
 .partner-directory .surface h3 { font-size: clamp(2rem, 4vw, 3rem); }
-@media (min-width: 48rem) {
-  .brochure-heading-inner:has(.heading-photo) { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
-  .heading-photo { aspect-ratio: 3/2; }
-  .press-list, .album-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .press-feature { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
-  .press-feature img { height: 100%; aspect-ratio: 4/3; }
-  .calendar-entry { grid-template-columns: minmax(8rem,.6fr) minmax(0,2fr) minmax(8rem,.75fr); }
-  .album-spread { grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr); }
-  .album-cover:nth-child(even) { margin-top: 3rem; }
+@media (max-width: 57.99rem) {
+  .brochure-lead { position: relative; top: auto; padding-inline: var(--edge); }
+  .club-site .brochure h1 { font-size: clamp(3rem, 12.5vw, 6rem); }
+  .club-site .brochure .article-title { font-size: clamp(2.35rem, 8vw, 4rem); }
+  .spread-body { padding-inline: var(--edge); }
+  .brochure-lead .pitch-lines { width: 55%; bottom: -35%; right: -8%; }
+}
+@media (max-width: 32rem) {
+  .album-spread { grid-template-columns: minmax(0, 1fr); }
+  .album-cover > img { height: auto; max-height: 55svh; aspect-ratio: auto; }
+  .spread-button { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .press-story, .album-cover, .calendar-entry, .partner-directory .surface, .article-photo {
+    .press-story, .album-cover, .calendar-entry, .partner-directory .surface, .social-entry {
       animation: brochure-arrival linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 75%;

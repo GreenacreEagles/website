@@ -54,8 +54,6 @@
 .kit-lead .section-shell > :is(p,h1) {color:white}
 .kit-lead .section-shell > .eyebrow {color:var(--paper)}
 .kit-lead .bg-eagles-pine {background:var(--green);color:#000}
-.club-site .contact-lead {background:var(--paper);border-top:5px solid var(--green)}
-.contact-lead .surface {border-left:4px solid var(--green)}
 @media(max-width:700px){
  .kit-lead {background-position:right 1rem top 1rem;background-size:4rem}
 }

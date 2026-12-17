@@ -46,7 +46,7 @@ const profiles = social?.profiles.length
     <section class="editorial section-shell">
       <div class="story-image"><img src="/media/photos/club-awards.webp" width="800" height="534" loading="lazy" alt="Two Greenacre Eagles representatives holding a club trophy" /></div>
       <div class="story-text"><div class="club-kicker">Our club</div><h2>More than<br/>football.</h2>
-        <p>At Allum Park, junior and senior players come together to learn the game and compete for Greenacre. Along the touchline, families, coaches and volunteers turn match days into friendships.</p>
+        <p>Greenacre Eagles is a place where players grow, friendships are formed and families come together. From our youngest players to our seniors, we're united by a love of football and pride in our local community.</p>
       </div>
     </section>
   </HomepageHero>
@@ -76,7 +76,7 @@ const profiles = social?.profiles.length
     <div class="profile-list">{profiles.map(link => <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>
   </section>
   <section class="partners"><div class="section-shell">
-    <div class="partner-heading"><div><h2>The team<br/>behind our team.</h2><p>Proudly supported by our community.</p></div>
+    <div class="partner-heading"><h2>Proudly Sponsored By</h2>
       <a class="text-link" href="/sponsors/">Our sponsors →</a></div>
     {sponsors.length > 0 && <SponsorStrip sponsors={sponsors} />}
   </div></section>

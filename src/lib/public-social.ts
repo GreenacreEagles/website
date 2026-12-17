@@ -1,3 +1,4 @@
+import { isClubProfile } from "./public-links";
 import { isSafeHttpUrl } from "./markdown";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../types/database.types";
@@ -15,7 +16,7 @@ export async function getPublicSocial(client: SupabaseClient<Database>, context:
   ]);
   if(pe||po) throw pe??po;
   return {
-    profiles:(profiles??[]).filter((r:any)=>isSafeHttpUrl(r.profile_url)).map((r:any)=>({id:r.id,platform:r.platform,displayName:r.display_name,username:r.username,profileUrl:r.profile_url})) as PublicSocialProfile[],
+    profiles:(profiles??[]).filter((r:any)=>isClubProfile(r.profile_url)).map((r:any)=>({id:r.id,platform:r.platform,displayName:r.display_name,username:r.username,profileUrl:r.profile_url})) as PublicSocialProfile[],
     posts:(posts??[]).filter((r:any)=>isSafeHttpUrl(r.post_url)).map((r:any)=>({id:r.id,platform:r.platform,title:r.title,caption:r.caption,postUrl:r.post_url,imageUrl:getPublicMediaUrl(r.image_object_key,context),imageAltText:r.image_alt_text,publishedAt:r.published_at,featured:r.featured})) as PublicSocialPost[]
   };
 }

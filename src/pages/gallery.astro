@@ -1,5 +1,6 @@
-﻿---
+---
 import { getCollection } from "astro:content";
+import ContactMark from "@components/ContactMark.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import BrochureHeading from "@components/BrochureHeading.astro";
 import { newestFirst } from "@lib/content";
@@ -13,34 +14,33 @@ const markdownAlbums: PublicGalleryAlbum[] = newestFirst(await getCollection("ga
   .map((item) => ({
     id: item.data.slug ?? item.id,
     title: item.data.title,
-    photos: [{ id: item.id, url: item.data.image, alt: item.data.title }]
+    photos: [{ id: item.id, url: item.data.image, alt: item.data.description || item.data.title }]
   }));
 const albums = published.length > 0 ? published : markdownAlbums;
 ---
 
 <BaseLayout title="Gallery" description="Photos from Greenacre Eagles FC match days, training and club life.">
-  <BrochureHeading title="Club gallery." intro="Match days, training nights and life around Allum Park. Select an album to see the photos." />
-  <section class="gallery-edition"><div class="section-shell">
+  <BrochureHeading title="Life at the" accent="Eagles.">
+    {albums.length > 0 && <div slot="lead" class="spread-stat"><ContactMark name="album" />{albums.length} {albums.length === 1 ? "album" : "albums"}</div>}
       {albums.length === 0 ? (
-        <p class="mt-10 text-base leading-7 text-white/80">Club photos will appear here.</p>
+        <p class="empty-note">No albums to share just yet. Check back soon.</p>
       ) : (
         <div class="album-spread">
           {albums.map((album) => {
             const cover = album.photos[0];
             return (
-              <button class="album-cover" type="button" data-gallery-open={album.id}>
-                <img src={cover.url} alt="" class="aspect-[16/10] w-full object-cover" loading="lazy" />
-                <div class="album-caption">
-                  <p class="album-count">{album.photos.length === 1 ? "1 photo" : `${album.photos.length} photos`}</p>
-                  <h2 class="album-name">{album.title}</h2>
-                </div>
+              <button class="album-cover" type="button" aria-haspopup="dialog" aria-controls={album.id} data-gallery-open={album.id}>
+                <img src={cover.url} alt="" loading="lazy" />
+                <span class="album-caption">
+                  <span class="album-count">{album.photos.length === 1 ? "1 photo" : `${album.photos.length} photos`}</span>
+                  <span class="album-name">{album.title}</span>
+                </span>
               </button>
             );
           })}
         </div>
       )}
-    </div>
-  </section>
+  </BrochureHeading>
   {albums.map((album) => (
     <dialog class="gallery-dialog" id={album.id} aria-labelledby={`${album.id}-title`} data-gallery-dialog>
       <div class="flex min-h-0 flex-1 flex-col">
@@ -57,9 +57,9 @@ const albums = published.length > 0 ? published : markdownAlbums;
         </div>
         {album.photos.length > 1 && (
           <div class="flex items-center justify-between gap-3 border-t border-white/15 p-3 sm:p-4">
-            <button class="focus-ring inline-flex min-h-11 items-center justify-center border border-white/30 px-4 text-sm font-black text-white" style="border-radius:8px" type="button" data-gallery-step="prev">Previous</button>
-            <p class="text-sm font-bold text-white" data-gallery-count>1 of {album.photos.length}</p>
-            <button class="focus-ring inline-flex min-h-11 items-center justify-center border border-white/30 px-4 text-sm font-black text-white" style="border-radius:8px" type="button" data-gallery-step="next">Next</button>
+            <button class="focus-ring inline-flex min-h-11 items-center justify-center border border-white/30 px-2 sm:px-4 text-sm font-black text-white" style="border-radius:8px" type="button" data-gallery-step="prev">Previous</button>
+            <p class="text-sm font-bold text-white" aria-live="polite" data-gallery-count>1 of {album.photos.length}</p>
+            <button class="focus-ring inline-flex min-h-11 items-center justify-center border border-white/30 px-2 sm:px-4 text-sm font-black text-white" style="border-radius:8px" type="button" data-gallery-step="next">Next</button>
           </div>
         )}
       </div>
@@ -81,6 +81,8 @@ const albums = published.length > 0 ? published : markdownAlbums;
       const label = dialog?.querySelector("[data-gallery-count]");
       if (!label || !track.clientWidth) return;
       const index = Math.min(track.children.length, Math.max(1, Math.round(track.scrollLeft / track.clientWidth) + 1));
+      dialog.querySelector('[data-gallery-step="prev"]').disabled = index === 1;
+      dialog.querySelector('[data-gallery-step="next"]').disabled = index === track.children.length;
       label.textContent = `${index} of ${track.children.length}`;
     };
     document.addEventListener("click", (event) => {
@@ -89,8 +91,8 @@ const albums = published.length > 0 ? published : markdownAlbums;
         const dialog = document.getElementById(open.getAttribute("data-gallery-open"));
         if (dialog instanceof HTMLDialogElement && !dialog.open) {
           const track = dialog.querySelector("[data-gallery-track]");
-          if (track) track.scrollLeft = 0;
           dialog.showModal();
+          if (track) track.scrollTo({ left: 0, behavior: "instant" });
           updateCount(track);
         }
         return;

@@ -1,20 +1,24 @@
 ---
+import PitchLines from "./PitchLines.astro";
+import "../styles/spread.css";
 import "../styles/brochure-pages.css";
+
 interface Props {
   title: string;
-  intro: string;
-  photo?: string;
-  alt?: string;
+  accent?: string;
+  intro?: string;
 }
-const { title, intro, photo, alt = "" } = Astro.props;
+const { title, accent, intro } = Astro.props;
 ---
-<header class="brochure-heading">
-  <div class="section-shell brochure-heading-inner">
-    <div>
-      <h1>{title}</h1>
-      <p>{intro}</p>
-      <slot />
+<div class="club-spread brochure">
+  <header class="spread-lead">
+    <div class="brochure-lead">
+      <PitchLines />
+      <slot name="before" />
+      <h1 class:list={{ "article-title": !accent }}>{title}{accent && <span>{" "}{accent}</span>}</h1>
+      {intro && <p class="spread-intro">{intro}</p>}
+      <slot name="lead" />
     </div>
-    {photo && <img class="heading-photo" src={photo} alt={alt} width="800" height="530" />}
-  </div>
-</header>
+  </header>
+  <div class="spread-body"><slot /></div>
+</div>

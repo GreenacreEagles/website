@@ -1,26 +1,46 @@
 ---
 import SafeMarkdown from "@components/SafeMarkdown.astro";
+import ContactMark from "@components/ContactMark.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import BrochureHeading from "@components/BrochureHeading.astro";
 import { createSupabaseServerClient } from "@lib/supabase/server";
-import { getPublicEvents,type PublicEventSummary } from "@lib/public-events";
-import { formatDateTime,formatMoney } from "@lib/format";
-export const prerender=false;
-let events:PublicEventSummary[]=[]; try{events=await getPublicEvents(createSupabaseServerClient(Astro),Astro)}catch(error){console.error("Unable to load events",error)}
+import { getPublicEvents, type PublicEventSummary } from "@lib/public-events";
+import { formatMoney } from "@lib/format";
+export const prerender = false;
+const localTime = new Intl.DateTimeFormat("en-AU", {
+  timeZone: "Australia/Sydney", dateStyle: "medium", timeStyle: "short"
+});
+function eventTime(event: PublicEventSummary) {
+  const start = new Date(event.startsAt);
+  return event.endsAt && Date.parse(event.endsAt) > start.getTime()
+    ? localTime.formatRange(start, new Date(event.endsAt))
+    : localTime.format(start);
+}
+let events: PublicEventSummary[] = [];
+let unavailable = false;
+try {
+  events = await getPublicEvents(createSupabaseServerClient(Astro), Astro);
+} catch {
+  unavailable = true;
+}
 ---
-<BaseLayout title="Events" description="Discover upcoming Greenacre Eagles FC events, club activities and ticketed community experiences.">
-  <BrochureHeading title="Club calendar." intro="Upcoming events for Eagles players, families and supporters." photo="/media/photos/presentation-night.webp" alt="Greenacre Eagles presentation night decorations" />
-  <section class="section-shell calendar-list" aria-label="Upcoming events">
-    {events.length === 0 ? <p class="calendar-empty">No upcoming events are listed. Check back for the next club date.</p> :
+<BaseLayout title="Upcoming events" description="Find dates, times and venues for Greenacre Eagles FC events and presentation days." >
+  <BrochureHeading title="Upcoming" accent="events.">
+    <section class="calendar-list" aria-label="Upcoming events">
+    {events.length === 0 ? <div class="calendar-empty">
+        <p class="empty-note"><ContactMark name="fixture" />{unavailable ? "We couldn’t load the calendar. Please try again shortly." : "There are no upcoming events at the moment. Check back soon for updates."}</p>
+        <img class="spread-photo" src="/media/photos/presentation-night.webp" alt="Greenacre Eagles presentation night decorations" />
+      </div> :
       events.map(event => <article class="calendar-entry linked-content">
-        <time datetime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
+        <time datetime={event.startsAt}>{eventTime(event)}</time>
         <div>
           <h2>{event.name}</h2>
           <p>{event.venueName ?? "Venue to be confirmed"}{event.venueSuburb ? `, ${event.venueSuburb}` : ""}</p>
           {event.summary && <SafeMarkdown content={event.summary} />}
-          <a class="story-link content-link" href={`/portal/events/${event.slug}/`}>{event.isSoldOut ? "View event" : event.isFree ? "Get free tickets" : `Tickets from ${formatMoney(event.minimumPriceCents ?? 0)}`} →</a>
+          {event.minimumPriceCents !== null && <a class="story-link content-link" href={`/portal/events/${event.slug}/`}>{event.isSoldOut ? "View event" : event.isFree ? "Get free tickets" : `Tickets from ${formatMoney(event.minimumPriceCents ?? 0)}`} <ContactMark name="flight" /></a>}
         </div>
         {event.imageUrl && <img src={event.imageUrl} alt="" loading="lazy" width="320" height="210" />}
       </article>)}
-  </section>
+    </section>
+  </BrochureHeading>
 </BaseLayout>

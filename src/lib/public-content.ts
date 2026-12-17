@@ -1,3 +1,4 @@
+import { sponsorNeedsReview } from "./public-links";
 import { isSafeHttpUrl } from "./markdown";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { CollectionEntry } from "astro:content";
@@ -152,7 +153,7 @@ export const fetchPublicSponsors = async (supabase: any, context: any, limit = 1
 
   if (error) return [];
 
-  return (data ?? []).map((sponsor: any) => ({
+  return (data ?? []).filter((row: any) => !sponsorNeedsReview(row)).map((sponsor: any) => ({
     id: sponsor.id,
     name: sponsor.name,
     tier: sponsor.tier,
@@ -242,7 +243,7 @@ export const fetchHomepageContent = async (
       featured: post.featured
     }));
 
-    const sponsors: PublicSponsor[] = ((data.sponsors ?? []) as any[]).map((sponsor) => ({
+    const sponsors: PublicSponsor[] = ((data.sponsors ?? []) as any[]).filter(row => !sponsorNeedsReview(row)).map((sponsor) => ({
       id: sponsor.id,
       name: sponsor.name,
       tier: sponsor.tier,

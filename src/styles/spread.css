@@ -1,0 +1,52 @@
+@font-face {
+  font-family: "Barlow Condensed Black";
+  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+
+.club-spread {
+  --edge: max(2rem, (100vw - 76rem) / 2);
+  --inset: clamp(2rem, 5vw, 5rem);
+  --space: clamp(3rem, 5vw, 5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  background: var(--paper);
+}
+.spread-lead {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: var(--space) var(--inset) var(--space) var(--edge);
+  background: var(--pine);
+  color: var(--paper);
+}
+.pitch-lines {
+  position: absolute;
+  z-index: -1;
+  width: min(82%, 32rem);
+  right: -24%;
+  bottom: -23%;
+  transform: rotate(-28deg);
+  color: #97e3be24;
+  pointer-events: none;
+}
+.club-site .spread-lead h1, .club-site .enquiry h2, .club-site .spread-title {
+  font: 900 clamp(5rem, 10vw, 9.5rem)/.86 "Barlow Condensed Black", var(--display);
+  text-transform: uppercase;
+  letter-spacing: -.035em;
+}
+.spread-lead h1 span { display: block; color: #96ddc2; }
+.spread-intro {
+  margin-top: 1.75rem;
+  max-width: 38ch;
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  line-height: 1.65;
+}
+@media (max-width: 57.99rem) {
+  .club-spread { grid-template-columns: minmax(0, 1fr); --edge: clamp(1rem, 5vw, 2rem); --space: 2rem; }
+  .spread-lead { padding-inline: var(--edge); }
+  .club-site .spread-lead h1 { font-size: clamp(3.2rem, 13vw, 6rem); }
+  .spread-lead h1 span { display: inline; }
+  .spread-intro { margin-top: 1rem; max-width: 55ch; }
+}

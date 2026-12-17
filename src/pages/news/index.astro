@@ -1,4 +1,4 @@
-﻿---
+---
 import { getCollection } from "astro:content";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import NewsCard from "@components/NewsCard.astro";
@@ -26,14 +26,14 @@ export const prerender = false;
 ---
 
 <BaseLayout
-  title="News"
-  description="Latest Greenacre Eagles FC news, announcements, updates, and community stories."
+  title="Club news"
+  description="Read the latest announcements and stories from Greenacre Eagles FC."
 >
-  <BrochureHeading title="Club news." intro="News and stories from Greenacre Eagles." />
-  <section class="section-shell publication-list">
+  <BrochureHeading title="Club" accent="news.">
+  <section aria-label="Club news">
     {articles.length ? <div class="press-list">
       {articles.map((article, i) => <NewsCard article={article} featured={i === 0 && offset === 0} />)}
-    </div> : <p>There are no articles on this page.</p>}
+    </div> : <p>There’s no news here yet. Check back soon for club updates.</p>}
       {(hasPrev || hasNext) && (
         <div class="mt-10 flex items-center justify-between gap-3">
           <a class:list={["focus-ring inline-flex min-h-11 items-center rounded-lg border border-eagles-line px-4 py-2 text-sm font-black", !hasPrev && "pointer-events-none opacity-40"]} href={hasPrev ? pageLink(offset - limit) : undefined} aria-disabled={!hasPrev}>Previous</a>
@@ -41,4 +41,5 @@ export const prerender = false;
         </div>
       )}
   </section>
+  </BrochureHeading>
 </BaseLayout>

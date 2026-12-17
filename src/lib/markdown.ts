@@ -45,7 +45,7 @@ const inlineMarkdown = (raw: string) => {
 
   // Restore parked tokens that were escaped (null bytes survive escapeHtml).
   // Autolink bare https URLs that remain in the escaped text.
-  text = text.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, (_match, lead: string, href: string) => {
+  text = text.replace(/(^|[\s(:\u2013\u2014-])(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, (_match, lead: string, href: string) => {
     const decoded = href.replace(/&amp;/g, "&");
     if (!isSafeHttpUrl(decoded)) return `${lead}${href}`;
     return `${lead}${park(externalLink(decoded, href))}`;

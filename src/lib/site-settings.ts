@@ -1,3 +1,4 @@
+import { isClubProfile } from "./public-links";
 import { isSafeHttpUrl } from "./markdown";
 import { createClient } from "@supabase/supabase-js";
 import { site as fallbackSite } from "@data/site";
@@ -18,6 +19,13 @@ export type ClubWebsiteSettings = {
   socials: Array<{ label: string; href: string; platform: string }>;
 };
 
+// Replace only the original seed text. Keep all committee edits in the CMS.
+const originalCopy = {
+  about_summary: "Greenacre Eagles FC is a community football club built around local pride, player development, family involvement, and competitive ambition.",
+  join_summary: "Register to play with Greenacre Eagles FC through PlayFootball, or send an expression of interest to the club.",
+  contact_summary: "Reach the club for general enquiries. Match-day and registration questions are welcome."
+};
+
 const defaults = (): ClubWebsiteSettings => ({
   contact_email: fallbackSite.contactEmail,
   home_ground: fallbackSite.homeGround,
@@ -27,9 +35,9 @@ const defaults = (): ClubWebsiteSettings => ({
   description: fallbackSite.description,
   registration_url: fallbackSite.registrationUrl,
   expression_of_interest_url: null,
-  about_summary: "Greenacre Eagles FC is a community football club built around local pride, player development, family involvement, and competitive ambition.",
-  join_summary: "Register to play with Greenacre Eagles FC through PlayFootball, or send an expression of interest to the club.",
-  contact_summary: "Reach the club for general enquiries. Match-day and registration questions are welcome.",
+  about_summary: "Greenacre Eagles FC is a community football club based at Allum Park in Greenacre. Whether you’re looking for a team for your child, pulling on boots for the first time or coming back after a few seasons away, we’d love to welcome you.",
+  join_summary: "Register yourself or your child through PlayFootball. If you’re unsure which age group to choose, ask us before you register.",
+  contact_summary: "Have a question about joining the Eagles, registering your child or sponsoring the club? We’d love to hear from you.",
   socials: fallbackSite.socials.map((item) => ({ ...item }))
 });
 
@@ -80,9 +88,9 @@ export async function fetchClubWebsiteSettings(): Promise<ClubWebsiteSettings> {
       description: data.description || base.description,
       registration_url: isSafeHttpUrl(data.registration_url) ? data.registration_url : base.registration_url,
       expression_of_interest_url: isSafeHttpUrl(data.expression_of_interest_url) ? data.expression_of_interest_url : null,
-      about_summary: data.about_summary || base.about_summary,
-      join_summary: data.join_summary || base.join_summary,
-      contact_summary: data.contact_summary || base.contact_summary,
+      about_summary: data.about_summary === originalCopy.about_summary ? base.about_summary : data.about_summary || base.about_summary,
+      join_summary: data.join_summary === originalCopy.join_summary ? base.join_summary : data.join_summary || base.join_summary,
+      contact_summary: data.contact_summary === originalCopy.contact_summary ? base.contact_summary : data.contact_summary || base.contact_summary,
       socials: normaliseSocials(data.socials)
     };
   } catch {
@@ -106,6 +114,6 @@ export async function resolvePublicSite() {
     aboutSummary: settings.about_summary,
     joinSummary: settings.join_summary,
     contactSummary: settings.contact_summary,
-    socials: settings.socials
+    socials: settings.socials.filter(link => isClubProfile(link.href))
   };
 }

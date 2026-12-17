@@ -28,3 +28,9 @@ test("plain text can mix lines, bullets and URLs without blank separators", () =
   assert.match(html, /<p>Visit <a href="https:\/\/example.com\/?"/);
   assert.ok(html.endsWith("<p>End</p>"));
 });
+
+test("news links directly after a dash or colon remain clickable", () => {
+  const html = renderSafeMarkdown("Form -https://example.com/apply?a=1&b=2\nDetails:https://example.com/news.");
+  assert.ok(html.includes('href="https://example.com/apply?a=1&amp;b=2"'));
+  assert.ok(html.includes('href="https://example.com/news"'));
+});

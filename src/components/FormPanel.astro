@@ -1,46 +1,131 @@
 ---
-import { site as fallbackSite } from "@data/site";
+import ContactMark from "./ContactMark.astro";
+import TurnstileWidget from "./TurnstileWidget.astro";
+import { contactConfig } from "@lib/contact-server";
+import { enquiryTypes } from "@lib/enquiry";
 
-interface Props {
-  title: string;
-  intro: string;
-  intent?: string;
-  enquiryType?: string;
-  contactEmail?: string;
-}
-
-const { title, intro, intent = "Club enquiry", enquiryType = "", contactEmail = fallbackSite.contactEmail } = Astro.props;
-const categories = [
-  ["registrations", "Registrations"],
-  ["sponsorship", "Sponsorship"],
-  ["events", "Events"],
-  ["general", "General enquiry"]
-];
-const selectedType = categories.some(([value]) => value === enquiryType) ? enquiryType : "general";
+interface Props { enquiryType: string; contactEmail: string }
+const { enquiryType, contactEmail } = Astro.props;
+const enabled = Boolean(contactConfig());
 ---
-
-<form class="surface grid min-w-0 gap-5 p-5 md:p-7" method="post" action={`mailto:${contactEmail}?subject=${encodeURIComponent(intent)}`} enctype="text/plain">
-  <div>
-    <h2 class="panel-title">{title}</h2>
-    <p class="mt-3 text-base leading-7 text-eagles-ink/70">{intro}</p>
+<form id="club-enquiry" class="enquiry" method="post" action="/api/contact" aria-labelledby="enquiry-title">
+  <div class="enquiry-title">
+    <h2 id="enquiry-title">Send us a message</h2>
+    <p><span aria-hidden="true">*</span> Required fields</p>
   </div>
-  <div class="grid gap-4 md:grid-cols-2">
-    <label>
-      <span class="label">Name</span>
-      <input class="field" name="name" autocomplete="name" required />
-    </label>
-    <label>
-      <span class="label">Email</span>
-      <input class="field" name="email" type="email" autocomplete="email" required />
-    </label>
-  </div>
-  <label><span class="label">What can we help with?</span><select class="field" name="enquiry_type">{categories.map(([value,label]) => <option value={value} selected={value === selectedType}>{label}</option>)}</select></label>
-  <label><span class="label">Subject</span><input class="field" name="subject" value={intent} /></label>
   <label>
-    <span class="label">Message</span>
-    <textarea class="field min-h-40" name="message" required></textarea>
+    <span>Full name <b aria-hidden="true">*</b></span>
+    <input name="name" autocomplete="name" maxlength="100" required />
   </label>
-  <button class="focus-ring inline-flex min-h-11 items-center justify-center bg-eagles-pine px-5 py-3 text-sm font-black text-white hover:bg-eagles-ink" style="border-radius:8px" type="submit">
-    Send enquiry
-  </button>
+  <fieldset class="contact-options">
+    <legend>Enter an email address, a phone number or both. <b aria-hidden="true">*</b></legend>
+    <div class="enquiry-pair">
+      <label>
+        <span>Email address</span>
+        <input name="email" type="email" pattern=".+@.+[.].+" autocomplete="email" maxlength="254" />
+      </label>
+      <label>
+        <span>Phone number</span>
+        <input name="phone" type="tel" autocomplete="tel" maxlength="32" />
+      </label>
+    </div>
+  </fieldset>
+  <label>
+    <span>What can we help you with? <b aria-hidden="true">*</b></span>
+    <select name="enquiry_type" required>
+      {Object.entries(enquiryTypes).map(([value,label]) => <option value={value} selected={value === enquiryType}>{label}</option>)}
+    </select>
+  </label>
+  <label>
+    <span>Your message <b aria-hidden="true">*</b></span>
+    <textarea name="message" maxlength="4000" rows="4" required></textarea>
+  </label>
+  {enabled && <TurnstileWidget action="contact" />}
+  <div class="enquiry-action">
+    <button type="submit" disabled>
+      <span>Submit</span>
+      <ContactMark name="flight" />
+    </button>
+  </div>
+  <p role="status" tabindex="-1"></p>
+  <noscript>Please email <a href={"mailto:" + contactEmail}>{contactEmail}</a> directly.</noscript>
 </form>
+{enabled && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+<script>
+  import { contactRequired, invalidPhone, sendError, validPhone } from "@lib/enquiry";
+  const form = document.querySelector<HTMLFormElement>("#club-enquiry");
+  if (form) {
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+    const caption = button.querySelector("span")!;
+    const status = form.querySelector<HTMLElement>("[role=status]")!;
+    const label = caption.textContent;
+    const messages: Record<string, string> = {
+      name: "Please enter your name.",
+      message: "Please enter your message."
+    };
+    for (const field of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[required]:not(select)")) {
+      const validate = () => {
+        field.setCustomValidity("");
+        if (!field.value.trim() || !field.validity.valid) field.setCustomValidity(messages[field.name]);
+      };
+      field.addEventListener("input", validate);
+      field.addEventListener("invalid", validate);
+    }
+    const email = form.querySelector<HTMLInputElement>("[name=email]")!;
+    const phone = form.querySelector<HTMLInputElement>("[name=phone]")!;
+    const checkContact = () => {
+      const number = phone.value.trim();
+      email.setCustomValidity("");
+      if (!email.value.trim() && !number) email.setCustomValidity(contactRequired);
+      else if (!email.validity.valid) email.setCustomValidity("Please enter a valid email address.");
+      phone.setCustomValidity(number && !validPhone(number) ? invalidPhone : "");
+    };
+    for (const input of [email, phone]) {
+      input.addEventListener("input", checkContact);
+      input.addEventListener("change", checkContact);
+      input.addEventListener("invalid", checkContact);
+    }
+    let requestId = "";
+    form.addEventListener("input", event => {
+      if (event.target instanceof HTMLInputElement && event.target.type === "hidden") return;
+      requestId = "";
+      status.textContent = "";
+    });
+    button.disabled = false;
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (button.disabled) return;
+      checkContact();
+      if (!form.reportValidity()) return;
+      const data = new FormData(form);
+      const fields = form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("label input, label select, label textarea");
+      fields.forEach(field => { field.disabled = true; });
+      button.disabled = true;
+      form.setAttribute("aria-busy", "true");
+      caption.textContent = "Sending your message…";
+      status.textContent = "";
+      try {
+        requestId ||= crypto.randomUUID();
+        data.set("request_id", requestId);
+        const response = await fetch(form.action, { method: "POST", body: data, signal: AbortSignal.timeout(25000) });
+        const result = await response.json();
+        if (response.ok && result.sent === true) {
+          form.reset();
+          requestId = "";
+          status.textContent = "Thanks for getting in touch! Your message was sent. We’ll get back to you as soon as we can.";
+        } else {
+          status.textContent = result.error || sendError;
+        }
+      } catch {
+        status.textContent = sendError;
+      } finally {
+        fields.forEach(field => { field.disabled = false; });
+        form.removeAttribute("aria-busy");
+        button.disabled = false;
+        caption.textContent = label;
+        (window as Window & { turnstile?: { reset(): void } }).turnstile?.reset();
+        status.focus();
+      }
+    });
+  }
+</script>

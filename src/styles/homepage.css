@@ -106,12 +106,16 @@
   padding-block: clamp(3rem,8vw,8rem);
 }
 .story-text {
+  container-type: inline-size;
   background: #041813e6;
   padding: clamp(1.25rem, 3vw, 3rem);
 }
 .story-image { overflow: hidden; }
 .story-image img { width: 100%; aspect-ratio: 3/2; object-fit: cover; }
-.story-text p, .partner-heading p, .social-intro {
+.club-site[data-page=home] main .story-text h2 {
+  font-size: min(clamp(3.4rem, 8vw, 8.5rem), 26.5cqi);
+}
+.story-text p, .social-intro {
   margin-top: 1.25rem;
   max-width: 42ch;
   font-size: clamp(1rem,1.4vw,1.2rem);

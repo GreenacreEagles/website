@@ -1,4 +1,5 @@
 ---
+import { sponsorNeedsReview } from "@lib/public-links";
 import EmptyState from "@components/EmptyState.astro";
 import AdminDialog from "@components/AdminDialog.astro";
 import AdminFeedback from "@components/AdminFeedback.astro";
@@ -18,6 +19,7 @@ const { data: sponsors } = await (session.supabase as any).from("sponsors").sele
 ---
 <PortalLayout title="Sponsors" section="Administration" session={session}>
   <div class="grid gap-6">
+    {sponsors?.some(sponsorNeedsReview) && <p role="status" class="surface p-4">Hidden from the website until the placeholder name or website is updated: {sponsors.filter(sponsorNeedsReview).map((s: { name: string }) => s.name).join(", ")}</p>}
     <AdminFeedback success={Astro.url.searchParams.get("success")} error={Astro.url.searchParams.get("error")} />
     <AdminPageHeader title="Sponsor management" intro="Manage the club partners shown on the public website, including their logos, links, visibility and display order.">
       <Fragment slot="actions"><AdminDialog id="new-sponsor" title="New sponsor" actionLabel="New sponsor" intro="Add a current Greenacre Eagles club partner." size="xl"><form method="post" action="/api/admin/sponsor" enctype="multipart/form-data"><SponsorAdminFields mediaConfigured={publicMediaConfigured} /></form></AdminDialog></Fragment>
