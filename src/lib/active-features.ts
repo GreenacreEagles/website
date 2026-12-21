@@ -77,6 +77,7 @@ export const ACTIVE_ADMIN_API_PREFIXES = [
   "/api/admin/revoke-role",
   "/api/admin/assign-modules",
   "/api/admin/admin-account",
+  "/api/admin/create-user",
   "/api/admin/profile",
   "/api/admin/profile-password",
   "/api/admin/profile-reset"

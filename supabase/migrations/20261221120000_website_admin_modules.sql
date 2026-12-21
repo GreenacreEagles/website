@@ -671,7 +671,7 @@ create or replace function public.set_website_admin_access(
   target_user_id uuid,
   grant_website_admin boolean,
   module_keys text[],
-  assignment_reason text
+  assignment_reason text default null
 )
 returns void
 language plpgsql
@@ -687,6 +687,7 @@ declare
   remaining_full integer;
   target_is_full boolean;
   target_has_users boolean;
+  audit_reason text;
 begin
   if actor is null then
     raise exception 'You must be signed in';
@@ -702,9 +703,7 @@ begin
   ) then
     raise exception 'You do not have permission to manage website administrators';
   end if;
-  if coalesce(length(trim(assignment_reason)), 0) < 10 then
-    raise exception 'A clear assignment reason is required';
-  end if;
+  audit_reason := coalesce(nullif(trim(assignment_reason), ''), 'Website administrator access updated');
   if exists (select 1 from public.managed_child_accounts c where c.child_user_id = target_user_id) then
     raise exception 'Child accounts cannot be website administrators';
   end if;
@@ -788,7 +787,7 @@ begin
         raise exception 'You do not have permission to assign this role';
       end if;
       insert into public.user_role_assignments (user_id, role_id, status, reason, assigned_by)
-      values (target_user_id, website_role_id, 'active', trim(assignment_reason), actor);
+      values (target_user_id, website_role_id, 'active', audit_reason, actor);
     end if;
     delete from public.website_admin_modules where user_id = target_user_id;
     insert into public.website_admin_modules (user_id, module_key, granted_by)
@@ -799,7 +798,7 @@ begin
         raise exception 'You do not have permission to revoke this role';
       end if;
       update public.user_role_assignments
-      set status = 'revoked', revoked_by = actor, revoked_at = now(), reason = trim(assignment_reason), updated_at = now()
+      set status = 'revoked', revoked_by = actor, revoked_at = now(), reason = audit_reason, updated_at = now()
       where id = existing_assignment;
     end if;
     delete from public.website_admin_modules where user_id = target_user_id;
@@ -811,7 +810,7 @@ begin
     target_user_id,
     null,
     jsonb_build_object('website_admin', grant_website_admin, 'modules', normalised_modules),
-    trim(assignment_reason)
+    audit_reason
   );
 end;
 $$;
@@ -819,7 +818,7 @@ $$;
 create or replace function public.set_website_account_status(
   target_user_id uuid,
   target_status text,
-  change_reason text
+  change_reason text default null
 )
 returns void
 language plpgsql
@@ -829,6 +828,7 @@ as $$
 declare
   actor uuid := (select auth.uid());
   remaining_full integer;
+  audit_reason text;
 begin
   if actor is null then
     raise exception 'You must be signed in';
@@ -839,9 +839,7 @@ begin
   if target_status not in ('active', 'suspended') then
     raise exception 'Invalid account status';
   end if;
-  if coalesce(length(trim(change_reason)), 0) < 10 then
-    raise exception 'A clear reason is required';
-  end if;
+  audit_reason := coalesce(nullif(trim(change_reason), ''), 'Website account status updated');
   if not (
     app_private.is_full_website_admin()
     or app_private.has_website_module('users')
@@ -890,7 +888,7 @@ begin
     target_user_id,
     null,
     jsonb_build_object('account_status', target_status),
-    trim(change_reason)
+    audit_reason
   );
 end;
 $$;

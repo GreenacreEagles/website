@@ -8,7 +8,6 @@ export const prerender = false;
 
 const schema = z.object({
   user_id: uuidSchema,
-  reason: z.string().trim().min(10).max(1000),
   return_to: z.string().optional()
 });
 
@@ -32,7 +31,7 @@ export const POST: APIRoute = async (context) => {
     target_user_id: parsed.data.user_id,
     grant_website_admin: grantWebsiteAdmin,
     module_keys: grantWebsiteAdmin ? moduleKeys : [],
-    assignment_reason: parsed.data.reason
+    assignment_reason: "Website administrator access updated"
   });
   if (error) {
     return context.redirect(redirectWithMessage(fallback, "error", error.message || "Access could not be updated."), 303);

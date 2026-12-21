@@ -1,6 +1,8 @@
 ---
 import PortalLayout from "@layouts/PortalLayout.astro";
+import AdminDialog from "@components/AdminDialog.astro";
 import AdminFeedback from "@components/AdminFeedback.astro";
+import FormActions from "@components/FormActions.astro";
 import { requireWebsiteModule } from "@lib/auth/guards";
 import { summariseModuleAccess } from "@lib/website-modules";
 import { PAGE_BOUNDS, clampLimit, clampOffset, clampSearch } from "@lib/pagination";
@@ -23,7 +25,7 @@ const ids = users.map((user) => user.id);
 const { data: accessRows } = ids.length
   ? await (session.supabase as any).rpc("website_admin_access_for_users", { target_user_ids: ids })
   : { data: [] };
-const accessById = new Map((accessRows ?? []).map((row: any) => [row.user_id, row]));
+const accessById = new Map<string, any>((accessRows ?? []).map((row: any) => [row.user_id, row]));
 const hasPrev = offset > 0;
 const hasNext = offset + limit < count;
 const pageLink = (o: number) => {
@@ -38,6 +40,17 @@ const statusLabel = (value: string) => value === "active" ? "Active" : value ===
 <PortalLayout title="Users" session={session}>
   <section class="grid gap-5">
     <AdminFeedback success={Astro.url.searchParams.get("success")} error={Astro.url.searchParams.get("error")} />
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm text-eagles-ink/55">Create an account, then assign website access.</p>
+      <AdminDialog id="add-user" title="Add user" actionLabel="Add user" intro="They will receive an email to set their password." size="md">
+        <form class="grid gap-4" method="post" action="/api/admin/create-user">
+          <label><span class="label">Full name</span><input class="field" name="full_name" required minlength="2" maxlength="120" autocomplete="name" /></label>
+          <label><span class="label">Email</span><input class="field" type="email" name="email" required maxlength="200" autocomplete="email" /></label>
+          <label><span class="label">Phone number (optional)</span><input class="field" name="mobile" maxlength="24" autocomplete="tel" /></label>
+          <FormActions submitLabel="Create user" />
+        </form>
+      </AdminDialog>
+    </div>
     <form class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto]" method="get">
       <label class="min-w-0">
         <span class="sr-only">Search users</span>

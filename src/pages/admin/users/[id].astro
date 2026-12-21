@@ -26,7 +26,7 @@ const displayName = profile?.preferred_name || profile?.full_name || secureUser?
 const accountStatus = profile?.account_status || secureUser?.account_status || "active";
 const mobile = profile?.mobile || secureUser?.mobile;
 const access = accessRows?.[0];
-const inherited = ["club_admin", "super_administrator"].includes(access?.role_key);
+const inherited = ["club_admin", "club_administrator", "super_administrator"].includes(access?.role_key);
 const assignedModules = new Set<string>(access?.modules ?? []);
 const websiteAdmin = inherited || access?.role_key === "website_admin";
 const isSelf = id === session.user.id;
@@ -89,7 +89,6 @@ const actorModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(sessio
             ))}
           </div>
         </fieldset>
-        <label><span class="label">Reason</span><textarea class="field min-h-24" name="reason" minlength="10" required placeholder="Why is this access changing?"></textarea></label>
         <button class="min-h-11 self-start bg-eagles-green px-5 py-3 text-sm font-semibold text-white" type="submit">Save changes</button>
       </form>
     )}
@@ -98,12 +97,11 @@ const actorModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(sessio
       <section class="surface p-4 sm:p-5 md:p-6">
         <h2 class="font-semibold">Account status</h2>
         <p class="mt-2 text-sm text-eagles-ink/70">Deactivated accounts cannot sign in to the admin portal.</p>
-        <form class="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]" method="post" action="/api/admin/admin-account">
+        <form class="mt-4" method="post" action="/api/admin/admin-account">
           <input type="hidden" name="user_id" value={id} />
           <input type="hidden" name="return_to" value={returnTo} />
           <input type="hidden" name="account_status" value={accountStatus === "active" ? "suspended" : "active"} />
-          <label><span class="label">Reason</span><input class="field" name="reason" minlength="10" required placeholder="Why is this status changing?" /></label>
-          <button class="min-h-11 self-end px-4 py-2 text-sm font-black text-red-700" type="submit">
+          <button class="min-h-11 text-sm font-semibold text-red-700" type="submit">
             {accountStatus === "active" ? "Deactivate account" : "Activate account"}
           </button>
         </form>

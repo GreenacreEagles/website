@@ -8,7 +8,6 @@ export const prerender = false;
 const schema = z.object({
   user_id: uuidSchema,
   account_status: z.enum(["active", "suspended"]),
-  reason: z.string().trim().min(10).max(1000),
   return_to: z.string().optional()
 });
 
@@ -25,7 +24,7 @@ export const POST: APIRoute = async (context) => {
   const { error } = await (session.supabase as any).rpc("set_website_account_status", {
     target_user_id: parsed.data.user_id,
     target_status: parsed.data.account_status,
-    change_reason: parsed.data.reason
+    change_reason: "Website account status updated"
   });
   if (error) {
     return context.redirect(redirectWithMessage(fallback, "error", error.message || "Account status could not be updated."), 303);
