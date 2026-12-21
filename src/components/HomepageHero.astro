@@ -1,10 +1,13 @@
-<div id="eagle-film" class="cinema cinema-gesc" data-film="eagle-v2" data-frames="157">
+---
+const revision = "eagle-flight-03";
+---
+<div id="eagle-film" class="cinema cinema-gesc" data-film="eagle-v2" data-frames="157" data-revision={revision}>
   <div class="cinema-stage">
     <div class="cinema-screen">
       <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcset="/media/film/eagle-v2/156.webp" />
-        <img src="/media/film/eagle-v2/00.webp" fetchpriority="high"
-        width="1280" height="720"
+        <source media="(prefers-reduced-motion: reduce)" srcset={`/media/film/eagle-v2/156.webp?v=${revision}`} />
+        <img src={`/media/film/eagle-v2/00.webp?v=${revision}`} fetchpriority="high"
+        width="1600" height="900"
         alt="An eagle carrying a football bearing the Greenacre Eagles crest" />
       </picture>
       <video muted playsinline preload="auto" aria-hidden="true"></video>

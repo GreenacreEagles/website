@@ -10,6 +10,7 @@ export function mountHero(film: HTMLElement) {
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   const frames = Number(film.dataset.frames);
+  const version = film.dataset.revision ? "?v=" + encodeURIComponent(film.dataset.revision) : "";
   let nearby = false;
   let track = "";
   let controller: AbortController | undefined;
@@ -73,8 +74,8 @@ export function mountHero(film: HTMLElement) {
     target = Math.round(progress * (frames - 1));
     if (portrait.matches && screen) {
       // Keep the wings in frame at entry, then use the width for the crest.
-      const t = Math.min(1, progress / 0.55);
-      screen.style.setProperty("--eagle-scale", String(0.735 + 0.265 * t * t * (3 - 2 * t)));
+      const t = Math.min(1, Math.max(0, (progress - 0.28) / 0.38));
+      screen.style.setProperty("--eagle-scale", String(0.665 + 0.335 * t * t * (3 - 2 * t)));
     }
     seek();
   }
@@ -136,7 +137,7 @@ export function mountHero(film: HTMLElement) {
       useFrameFallback();
       return;
     }
-    loadFilm("/media/film/" + film.dataset.film + "/" + track + ".mp4", signal).catch(() => {
+    loadFilm("/media/film/" + film.dataset.film + "/" + track + ".mp4" + version, signal).catch(() => {
       if (!signal.aborted) useFrameFallback();
     });
     measure();
@@ -164,7 +165,7 @@ export function mountHero(film: HTMLElement) {
       busy = true;
       const frame = target;
       const image = new Image();
-      image.src = directory + String(frame).padStart(2, "0") + ".webp";
+      image.src = directory + String(frame).padStart(2, "0") + ".webp" + version;
       try {
         await image.decode();
         if (signal.aborted) return;

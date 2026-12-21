@@ -195,6 +195,8 @@
   padding-bottom: 185svh;
   pointer-events: none;
 }
+/* Keep the first wingbeat clear before the story scrolls over the film. */
+.scrub .film-story::before { content: ''; display: block; height: 95svh; }
 .scrub .film-story a { pointer-events: auto; }
 .cinema-gesc:not(.scrub) .cinema-stage { position: relative; }
 @media (max-aspect-ratio: 1/1) {
@@ -203,7 +205,7 @@
 }
 @media (max-aspect-ratio: 4/5) {
   .cinema-gesc.scrub { --film-width: 162vw; }
-  .scrub .cinema-screen { transform: scale(var(--eagle-scale, .735)); }
+  .scrub .cinema-screen { transform: scale(var(--eagle-scale, .665)); }
   .scrub .film-story { padding-bottom: 171svh; }
 }
 @media (max-width: 47.99rem) {
