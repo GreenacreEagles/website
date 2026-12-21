@@ -2,7 +2,6 @@
 import AdminFeedback from "@components/AdminFeedback.astro";
 import AdminPageHeader from "@components/AdminPageHeader.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
-import StatusBadge from "@components/StatusBadge.astro";
 import { requireWebsiteAdmin } from "@lib/auth/guards";
 import { MODULE_LABELS, WEBSITE_MODULE_KEYS, hasWebsiteModule } from "@lib/website-modules";
 
@@ -25,10 +24,10 @@ const assignedModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(ses
 <PortalLayout title="My Profile" session={session}>
   <div class="grid gap-6">
     <AdminFeedback success={success} error={error} />
-    <AdminPageHeader title="My Profile" intro="Update your personal details and password. Role and module access can only be changed by another authorised administrator." />
+    <AdminPageHeader intro="Update your personal details and password. Role and module access can only be changed by another authorised administrator." />
 
     <section class="surface grid gap-5 p-5 md:p-7">
-      <h2 class="panel-title">Personal information</h2>
+      <h2 class="font-semibold">Personal information</h2>
       <form class="grid gap-4" method="post" action="/api/admin/profile">
         <div class="grid gap-4 md:grid-cols-2">
           <label><span class="label">Full name</span><input class="field" name="full_name" value={session.profile.full_name} required maxlength="120" /></label>
@@ -41,7 +40,7 @@ const assignedModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(ses
     </section>
 
     <section class="surface grid gap-5 p-5 md:p-7">
-      <h2 class="panel-title">Password</h2>
+      <h2 class="font-semibold">Password</h2>
       <form class="grid gap-4" method="post" action="/api/admin/profile-password">
         <label><span class="label">Current password</span><input class="field" type="password" name="current_password" autocomplete="current-password" required /></label>
         <div class="grid gap-4 md:grid-cols-2">
@@ -56,13 +55,11 @@ const assignedModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(ses
     </section>
 
     <section class="surface p-5 md:p-7">
-      <h2 class="panel-title">Access</h2>
+      <h2 class="font-semibold">Access</h2>
       <p class="mt-3 text-sm text-eagles-ink/70">Role</p>
-      <p class="mt-1 font-black">{roleName}</p>
+      <p class="mt-1 font-semibold">{roleName}</p>
       <p class="mt-4 text-sm text-eagles-ink/70">Assigned modules</p>
-      <div class="mt-2 flex flex-wrap gap-2">
-        {assignedModules.length ? assignedModules.map((key) => <StatusBadge label={MODULE_LABELS[key]} tone="green" />) : <StatusBadge label="No modules assigned" tone="amber" />}
-      </div>
+      <p class="mt-1 text-sm">{assignedModules.length === WEBSITE_MODULE_KEYS.length ? "All modules" : assignedModules.length ? assignedModules.map((key) => MODULE_LABELS[key]).join(", ") : "No modules assigned"}</p>
     </section>
   </div>
 </PortalLayout>

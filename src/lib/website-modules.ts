@@ -115,6 +115,41 @@ export function sectionsFor(session: { permissions: Set<string>; isChildAccount:
   return sections;
 }
 
+const ADMIN_NAV_LABELS: Record<string, string> = {
+  "/admin/": "Overview",
+  "/admin/site/": "Settings",
+  "/admin/news/": "News",
+  "/admin/events/": "Events",
+  "/admin/gallery/": "Gallery",
+  "/admin/highlights/": "Social",
+  "/admin/sponsors/": "Sponsors",
+  "/admin/users/": "Users",
+  "/admin/profile/": "Profile"
+};
+
+export function adminNavFor(session: { permissions: Set<string>; isChildAccount: boolean; roleAssignments?: Array<{ role?: { key?: string } | null }> }) {
+  return [
+    { label: "Overview", href: "/admin/" },
+    ...sectionsFor(session).map((section) => ({
+      label: ADMIN_NAV_LABELS[section.href] ?? section.label,
+      href: section.href
+    })),
+    { label: "Profile", href: "/admin/profile/" }
+  ];
+}
+
+export function summariseModuleAccess(roleKey: string | null | undefined, modules: string[] | null | undefined) {
+  const keys = modules ?? [];
+  if (!roleKey && keys.length === 0) return "—";
+  if (["club_admin", "super_administrator"].includes(roleKey ?? "") || keys.length === WEBSITE_MODULE_KEYS.length) {
+    return "All modules";
+  }
+  if (keys.length === 0) return "No modules";
+  const labels = keys.map((key) => MODULE_LABELS[key as WebsiteModuleKey] ?? key);
+  if (labels.length <= 2) return labels.join(", ");
+  return `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
+}
+
 export function isWebsiteAdminPage(pathname: string) {
   const path = pathname.replace(/\/?$/, "/");
   if (path === "/admin/" || path === "/admin/profile/" || path === "/admin/event-tickets/" || path === "/admin/site/" || path === "/admin/users/") return true;

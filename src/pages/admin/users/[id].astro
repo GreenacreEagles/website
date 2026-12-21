@@ -36,17 +36,16 @@ const actorModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(sessio
 <PortalLayout title={displayName} session={session}>
   <div class="grid gap-6">
     <AdminFeedback success={success} error={error} />
-    <AdminPageHeader title={displayName} intro="Assign the Website Administrator role and choose the modules this person can manage." />
+    <AdminPageHeader intro="Choose whether this person can administer the website, then set the modules they can change." />
 
-    <section class="surface p-4 sm:p-5 md:p-6">
-      <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:justify-between">
+    <section class="surface p-4 sm:p-5">
+      <div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">
-          <h2 class="panel-title text-eagles-ink">{displayName}</h2>
-          <p class="mt-2 break-words text-sm text-eagles-ink/70">{secureUser?.email ?? profile?.email ?? "No personal email"} · {mobile ?? "No mobile"}</p>
+          <p class="break-words text-sm text-eagles-ink/70">{secureUser?.email ?? profile?.email ?? "No personal email"} · {mobile ?? "No mobile"}</p>
+          <p class="mt-2 text-sm">{access?.role_name ?? "No website role"}</p>
         </div>
-        <StatusBadge label={accountStatus} tone={accountStatus === "active" ? "green" : "amber"} />
+        <StatusBadge label={accountStatus === "active" ? "Active" : accountStatus === "suspended" ? "Suspended" : accountStatus} tone={accountStatus === "active" ? "green" : "amber"} />
       </div>
-      <p class="mt-4 font-black">{access?.role_name ?? "No website role"}</p>
     </section>
 
     {inherited ? (
@@ -62,37 +61,42 @@ const actorModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(sessio
         <p>Child accounts cannot be given website administration access.</p>
       </section>
     ) : (
-      <form class="surface grid gap-5 p-5 md:p-7" method="post" action="/api/admin/assign-modules" data-module-form>
+      <form class="grid gap-5" method="post" action="/api/admin/assign-modules" data-module-form>
         <input type="hidden" name="user_id" value={id} />
         <input type="hidden" name="return_to" value={returnTo} />
-        <label class="flex min-h-11 items-center gap-3">
-          <input class="size-4 accent-eagles-green" type="checkbox" name="website_admin" value="1" checked={websiteAdmin} />
-          <span class="font-black">Website Administrator</span>
-        </label>
-        <fieldset>
-          <legend class="label">Module access</legend>
-          <div class="mb-3 flex flex-wrap gap-2">
-            <button class="min-h-11 rounded-lg border border-eagles-line px-3 text-sm font-black" type="button" data-select-all>Select All</button>
-            <button class="min-h-11 rounded-lg border border-eagles-line px-3 text-sm font-black" type="button" data-deselect-all>Deselect All</button>
+        <div class="surface overflow-hidden">
+          <label class="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
+            <span class="font-semibold">Website Administrator</span>
+            <input class="size-4 accent-eagles-green" type="checkbox" name="website_admin" value="1" checked={websiteAdmin} />
+          </label>
+        </div>
+        <fieldset class="surface overflow-hidden">
+          <legend class="sr-only">Module access</legend>
+          <div class="flex items-center justify-between gap-3 border-b border-eagles-line px-4 py-3 sm:px-5">
+            <p class="text-sm font-semibold">Module access</p>
+            <div class="flex gap-3 text-sm font-semibold text-eagles-green">
+              <button class="min-h-11" type="button" data-select-all>Select all</button>
+              <button class="min-h-11" type="button" data-deselect-all>Deselect all</button>
+            </div>
           </div>
-          <div class="grid gap-2 sm:grid-cols-2">
+          <div class="divide-y divide-eagles-line">
             {WEBSITE_MODULE_KEYS.map((key) => (
-              <label class="flex min-h-11 items-center gap-3 rounded-lg border border-eagles-line p-3">
+              <label class="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
+                <span>{MODULE_LABELS[key]}</span>
                 {assignedModules.has(key) && !actorModules.includes(key) && <input type="hidden" name="module_keys" value={key} />}
                 <input class="size-4 accent-eagles-green" type="checkbox" name="module_keys" value={key} checked={assignedModules.has(key)} disabled={!actorModules.includes(key)} />
-                <span>{MODULE_LABELS[key]}</span>
               </label>
             ))}
           </div>
         </fieldset>
         <label><span class="label">Reason</span><textarea class="field min-h-24" name="reason" minlength="10" required placeholder="Why is this access changing?"></textarea></label>
-        <button class="min-h-11 self-start bg-eagles-green px-5 py-3 text-sm font-black text-white" style="border-radius:8px" type="submit">Save Changes</button>
+        <button class="min-h-11 self-start bg-eagles-green px-5 py-3 text-sm font-semibold text-white" type="submit">Save changes</button>
       </form>
     )}
 
     {!isSelf && !inherited && (
       <section class="surface p-4 sm:p-5 md:p-6">
-        <h2 class="panel-title text-eagles-ink">Account status</h2>
+        <h2 class="font-semibold">Account status</h2>
         <p class="mt-2 text-sm text-eagles-ink/70">Deactivated accounts cannot sign in to the admin portal.</p>
         <form class="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]" method="post" action="/api/admin/admin-account">
           <input type="hidden" name="user_id" value={id} />

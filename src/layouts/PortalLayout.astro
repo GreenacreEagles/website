@@ -1,6 +1,6 @@
 ---
 import LogoLockup from "@components/LogoLockup.astro";
-import { sectionsFor } from "@data/website-admin";
+import { adminNavFor } from "@data/website-admin";
 import type { PortalSession } from "@lib/auth/session";
 import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
@@ -10,10 +10,9 @@ interface Props { title: string; section?: string; session: PortalSession }
 const { title, session } = Astro.props;
 const path = Astro.url.pathname.replace(/\/?$/, "/");
 const admin = path.startsWith("/admin/");
-const sections = sectionsFor(session);
-const links = admin && (sections.length || session)
-  ? [{ label: "Overview", href: "/admin/" }, ...sections, { label: "My Profile", href: "/admin/profile/" }]
-  : admin ? [] : [{ label: "Club calendar", href: "/events/" }, { label: "My events", href: "/portal/events/" }];
+const links = admin
+  ? adminNavFor(session)
+  : [{ label: "Club calendar", href: "/events/" }, { label: "My events", href: "/portal/events/" }];
 const active = (href: string) =>
   path === href ||
   (href === "/admin/events/" && (path.startsWith(href) || path === "/admin/event-tickets/")) ||
@@ -26,26 +25,41 @@ const active = (href: string) =>
   <meta name="robots" content="noindex" /><title>{title} | Greenacre Eagles FC</title>
   <ClientRouter />
 </head>
-<body class="club-site">
+<body class:list={["club-site", admin && "admin-portal"]}>
   <a href="#workspace" class="skip-link">Skip to content</a>
   <header class="border-b border-eagles-line bg-white">
     <div class="section-shell flex flex-wrap items-center justify-between gap-3 py-3">
       <LogoLockup tone="dark" href="/" />
-      <div class="flex flex-wrap items-center gap-x-5 text-sm font-black">
+      <div class:list={["flex flex-wrap items-center gap-x-5 text-sm", admin ? "font-semibold" : "font-black"]}>
         <a class="focus-ring inline-flex min-h-11 items-center" href="/">View website</a>
         <form method="post" action="/api/auth/signout"><button class="focus-ring min-h-11" type="submit">Sign out</button></form>
       </div>
     </div>
     {links.length > 0 && <nav aria-label={admin ? "Website administration" : "Event tickets"} class="bg-eagles-pine text-white">
-      <div class="section-shell flex flex-wrap gap-x-5">{links.map(link =>
-        <a href={link.href} aria-current={active(link.href) ? "page" : undefined} class="focus-ring inline-flex min-h-11 items-center border-b-2 border-transparent text-sm font-bold hover:underline aria-[current=page]:border-current">{link.label}</a>
+      <div class:list={["section-shell flex gap-x-5", admin ? "admin-nav overflow-x-auto" : "flex-wrap"]}>{links.map(link =>
+        <a href={link.href} aria-current={active(link.href) ? "page" : undefined} class:list={["focus-ring inline-flex min-h-11 items-center border-b-2 border-transparent text-sm hover:underline aria-[current=page]:border-current", admin ? "shrink-0 font-semibold" : "font-bold"]}>{link.label}</a>
       )}</div>
     </nav>}
   </header>
   <main id="workspace" class="section-shell min-w-0 py-6 sm:py-10">
-    <p class="eyebrow text-eagles-green">{admin ? "Website administration" : "Club events"}</p>
-    <h1 class="section-title mb-6 mt-2">{title}</h1>
+    {!admin && <p class="eyebrow text-eagles-green">Club events</p>}
+    <h1 class:list={[admin ? "admin-title mb-5" : "section-title mb-6 mt-2"]}>{title}</h1>
     <slot />
   </main>
 </body>
 </html>
+<style>
+  .admin-portal .admin-title {
+    font-family: var(--display);
+    font-size: clamp(1.7rem, 1.35rem + 0.9vw, 2.15rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .admin-nav {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .admin-nav::-webkit-scrollbar { display: none; }
+</style>

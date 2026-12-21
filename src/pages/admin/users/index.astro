@@ -1,9 +1,8 @@
 ---
 import PortalLayout from "@layouts/PortalLayout.astro";
-import StatusBadge from "@components/StatusBadge.astro";
 import AdminFeedback from "@components/AdminFeedback.astro";
 import { requireWebsiteModule } from "@lib/auth/guards";
-import { MODULE_LABELS, type WebsiteModuleKey } from "@lib/website-modules";
+import { summariseModuleAccess } from "@lib/website-modules";
 import { PAGE_BOUNDS, clampLimit, clampOffset, clampSearch } from "@lib/pagination";
 
 export const prerender = false;
@@ -33,78 +32,60 @@ const pageLink = (o: number) => {
   return `${url.pathname}${url.search}`;
 };
 const emailLabel = (user: any) => user.child_account ? "Username-only child account" : user.email ?? "No personal email";
-const moduleLabels = (modules: string[] | null | undefined) =>
-  (modules ?? []).map((key) => MODULE_LABELS[key as WebsiteModuleKey] ?? key).join(", ") || "None";
+const statusLabel = (value: string) => value === "active" ? "Active" : value === "suspended" ? "Suspended" : value;
 ---
 
 <PortalLayout title="Users" session={session}>
-  <section class="surface p-5 md:p-7">
+  <section class="grid gap-5">
     <AdminFeedback success={Astro.url.searchParams.get("success")} error={Astro.url.searchParams.get("error")} />
-    <form class="mt-4 grid gap-4 md:grid-cols-[1fr_180px_auto]" method="get">
-      <label>
-        <span class="label">Search users</span>
-        <input class="field" name="q" value={q} placeholder="Name, email or mobile" />
+    <form class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto]" method="get">
+      <label class="min-w-0">
+        <span class="sr-only">Search users</span>
+        <input class="field" name="q" value={q} placeholder="Search name, email or mobile" />
       </label>
       <label>
-        <span class="label">Status</span>
+        <span class="sr-only">Status</span>
         <select class="field" name="status">
-          <option value="">All</option>
-          {["active", "suspended"].map((option) => <option selected={status === option} value={option}>{option}</option>)}
+          <option value="">All statuses</option>
+          <option value="active" selected={status === "active"}>Active</option>
+          <option value="suspended" selected={status === "suspended"}>Suspended</option>
         </select>
       </label>
-      <button class="self-end bg-eagles-green px-5 py-3 text-sm font-black text-white" style="border-radius:8px" type="submit">Search</button>
+      <button class="min-h-11 bg-eagles-green px-5 text-sm font-semibold text-white" type="submit">Search</button>
     </form>
-    {directoryError && <p class="mt-4 border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">User search is temporarily unavailable.</p>}
-    <p class="mt-4 text-sm font-bold text-eagles-ink/60">{count ?? 0} matching users</p>
+    {directoryError && <p class="border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">User search is temporarily unavailable.</p>}
+    <p class="text-sm text-eagles-ink/55">{count ?? 0} people</p>
     {(hasPrev || hasNext) && (
-      <div class="mt-4 flex items-center justify-between gap-3">
-        <a class:list={["focus-ring inline-flex min-h-11 items-center rounded-lg border border-eagles-line px-4 py-2 text-sm font-black", !hasPrev && "pointer-events-none opacity-40"]} href={pageLink(offset - limit)} aria-disabled={!hasPrev}>Previous</a>
-        <span class="text-sm font-bold text-eagles-ink/60">Showing {offset + 1}-{offset + users.length} of {count ?? users.length}</span>
-        <a class:list={["focus-ring inline-flex min-h-11 items-center rounded-lg border border-eagles-line px-4 py-2 text-sm font-black", !hasNext && "pointer-events-none opacity-40"]} href={pageLink(offset + limit)} aria-disabled={!hasNext}>Next</a>
+      <div class="flex items-center justify-between gap-3">
+        <a class:list={["focus-ring inline-flex min-h-11 items-center text-sm font-semibold", !hasPrev && "pointer-events-none opacity-40"]} href={pageLink(offset - limit)} aria-disabled={!hasPrev}>Previous</a>
+        <span class="text-sm text-eagles-ink/55">{offset + 1}–{offset + users.length} of {count ?? users.length}</span>
+        <a class:list={["focus-ring inline-flex min-h-11 items-center text-sm font-semibold", !hasNext && "pointer-events-none opacity-40"]} href={pageLink(offset + limit)} aria-disabled={!hasNext}>Next</a>
       </div>
     )}
-    <div class="mt-6 grid gap-3 md:hidden">
-      {users.map((user) => {
-        const access = accessById.get(user.id);
-        return (
-          <article class="border border-eagles-line bg-eagles-mist p-4" style="border-radius:8px">
-            <div class="flex min-w-0 items-start justify-between gap-3">
-              <div class="min-w-0">
-                <h2 class="break-words font-black">{user.preferred_name || user.full_name || "Unnamed user"}</h2>
-                <p class="mt-1 break-all text-sm text-eagles-ink/65">{emailLabel(user)}</p>
-              </div>
-              <StatusBadge label={user.account_status} tone={user.account_status === "active" ? "green" : "amber"} />
-            </div>
-            <dl class="mt-4 grid gap-2 border-t border-eagles-line pt-4 text-sm">
-              <div class="flex justify-between gap-3"><dt class="font-black">Role</dt><dd class="text-right">{access?.role_name ?? "No website role"}</dd></div>
-              <div><dt class="font-black">Modules</dt><dd class="mt-1">{moduleLabels(access?.modules)}</dd></div>
-            </dl>
-            <a class="focus-ring mt-4 inline-flex min-h-11 w-full items-center justify-center bg-eagles-pine px-4 py-3 font-black text-white" style="border-radius:8px" href={`/admin/users/${user.id}/`}>Manage access</a>
-          </article>
-        );
-      })}
-    </div>
-    <div class="mt-6 hidden overflow-x-auto md:block">
-      <table class="w-full min-w-[760px] text-left text-sm">
-        <thead class="border-b border-eagles-line text-xs uppercase text-eagles-ink/60">
-          <tr><th class="py-3">Name</th><th>Email</th><th>Status</th><th>Role</th><th>Modules</th><th></th></tr>
-        </thead>
-        <tbody>
-          {users.map((user) => {
-            const access = accessById.get(user.id);
-            return (
-              <tr class="border-b border-eagles-line">
-                <td class="py-4 font-bold">{user.preferred_name || user.full_name || "Unnamed user"}</td>
-                <td>{emailLabel(user)}</td>
-                <td><StatusBadge label={user.account_status} tone={user.account_status === "active" ? "green" : "amber"} /></td>
-                <td>{access?.role_name ?? "No website role"}</td>
-                <td>{moduleLabels(access?.modules)}</td>
-                <td><a class="font-black text-eagles-green" href={`/admin/users/${user.id}/`}>Manage</a></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div class="surface overflow-hidden">
+      {users.length === 0 && <p class="p-5 text-sm text-eagles-ink/65">No people match that search.</p>}
+      <ul class="divide-y divide-eagles-line">
+        {users.map((user) => {
+          const access = accessById.get(user.id);
+          const name = user.preferred_name || user.full_name || "Unnamed user";
+          return (
+            <li>
+              <a class="focus-ring grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-eagles-mist sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:px-5" href={`/admin/users/${user.id}/`}>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">{name}</p>
+                  <p class="truncate text-sm text-eagles-ink/55">{emailLabel(user)}</p>
+                  <p class="mt-1 truncate text-sm text-eagles-ink/55 sm:hidden">{access?.role_name ?? "No website role"} · {summariseModuleAccess(access?.role_key, access?.modules)} · {statusLabel(user.account_status)}</p>
+                </div>
+                <div class="hidden min-w-0 sm:block">
+                  <p class="truncate text-sm">{access?.role_name ?? "No website role"}</p>
+                  <p class="truncate text-sm text-eagles-ink/55">{summariseModuleAccess(access?.role_key, access?.modules)} · {statusLabel(user.account_status)}</p>
+                </div>
+                <span class="text-sm font-semibold text-eagles-green">Manage</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   </section>
 </PortalLayout>
