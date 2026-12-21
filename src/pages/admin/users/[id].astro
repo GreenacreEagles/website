@@ -1,96 +1,130 @@
 ---
-import AdminDialog from "@components/AdminDialog.astro";
 import AdminFeedback from "@components/AdminFeedback.astro";
 import AdminPageHeader from "@components/AdminPageHeader.astro";
-import FormActions from "@components/FormActions.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
 import StatusBadge from "@components/StatusBadge.astro";
-import { requirePermission } from "@lib/auth/guards";
-import { statusLabel } from "@lib/format";
+import { requireWebsiteModule } from "@lib/auth/guards";
+import { MODULE_LABELS, WEBSITE_MODULE_KEYS, hasWebsiteModule } from "@lib/website-modules";
 
 export const prerender = false;
-const session = await requirePermission(Astro, ["users.read", "users.manage", "*"]);
-if (!session) return Astro.redirect("/login/");
+const session = await requireWebsiteModule(Astro, "users");
+if (!session) return Astro.redirect("/admin/");
 const id = Astro.params.id!;
 const returnTo = `/admin/users/${id}/`;
 const success = Astro.url.searchParams.get("success");
 const error = Astro.url.searchParams.get("error");
 
-const [{ data: profile }, { data: assignments }, { data: directory }] = await Promise.all([
-  session.supabase.from("profiles").select("*").eq("id", id).single(),
-  session.supabase.from("user_role_assignments").select("id,status,roles(id,name,key)").eq("user_id", id).is("team_id", null).is("season_id", null).order("created_at", { ascending: false }),
-  (session.supabase as any).rpc("admin_user_directory", { search_text: null, page_limit: 1, page_offset: 0, target_user_id: id })
+const [{ data: profile }, { data: directory }, { data: accessRows }] = await Promise.all([
+  session.supabase.from("profiles").select("id,full_name,preferred_name,email,mobile,account_status").eq("id", id).maybeSingle(),
+  (session.supabase as any).rpc("admin_user_directory", { search_text: null, page_limit: 1, page_offset: 0, target_user_id: id }),
+  (session.supabase as any).rpc("website_admin_access_for_users", { target_user_ids: [id] })
 ]);
-if (!profile) return Astro.redirect("/admin/users/");
-
 const secureUser = directory?.[0];
-const secureEmail = secureUser?.child_account ? "Username-only child account" : secureUser?.email ?? "No personal email";
-const canAssign = session.permissions.has("*") || session.permissions.has("roles.assign") || session.permissions.has("roles.manage");
-const canManageAccount = session.permissions.has("*") || session.permissions.has("users.manage");
-const activeRoles = (assignments ?? []).filter((item: any) => item.status === "active").map((item: any) => item.roles?.key);
-const inherited = activeRoles.some(key => ["club_administrator", "super_administrator"].includes(key));
-const assigned = inherited || activeRoles.includes("website_admin");
+if (!profile && !secureUser) return Astro.redirect("/admin/users/");
+
+const displayName = profile?.preferred_name || profile?.full_name || secureUser?.preferred_name || secureUser?.full_name || "User";
+const accountStatus = profile?.account_status || secureUser?.account_status || "active";
+const mobile = profile?.mobile || secureUser?.mobile;
+const access = accessRows?.[0];
+const inherited = ["club_admin", "super_administrator"].includes(access?.role_key);
+const assignedModules = new Set<string>(access?.modules ?? []);
+const websiteAdmin = inherited || access?.role_key === "website_admin";
+const isSelf = id === session.user.id;
+const actorModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(session, key));
 ---
 
-<PortalLayout title={profile.full_name || "Administrator"} section="Administrators" session={session}>
+<PortalLayout title={displayName} session={session}>
   <div class="grid gap-6">
     <AdminFeedback success={success} error={error} />
-    <AdminPageHeader title={profile.preferred_name || profile.full_name || "Administrator"} intro="Website administrators manage all published content and website settings.">
-      <Fragment slot="actions">
-        {canAssign && !inherited && !secureUser?.child_account && id !== session.user.id && (
-          <AdminDialog id="assign-modules" title="Website access" actionLabel="Website access" size="lg">
-            <form class="grid gap-4" method="post" action="/api/admin/assign-modules">
-              <input type="hidden" name="user_id" value={id} />
-              <input type="hidden" name="return_to" value={returnTo} />
-              <input type="hidden" name="access_form" value="website" />
-              <label><input type="checkbox" name="module_keys" value="website_admin" checked={assigned} /> Website administrator</label>
-              <label><span class="label">Reason</span><textarea class="field min-h-24" name="reason" minlength="10" required></textarea></label>
-              <FormActions submitLabel="Save access" />
-            </form>
-          </AdminDialog>
-        )}
-      </Fragment>
-    </AdminPageHeader>
+    <AdminPageHeader title={displayName} intro="Assign the Website Administrator role and choose the modules this person can manage." />
 
     <section class="surface p-4 sm:p-5 md:p-6">
       <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:justify-between">
         <div class="min-w-0">
-          <h2 class="panel-title text-eagles-ink">{profile.preferred_name || profile.full_name}</h2>
-          <p class="mt-2 break-words text-sm text-eagles-ink/70">{secureEmail} · {profile.mobile ?? "No mobile"}</p>
+          <h2 class="panel-title text-eagles-ink">{displayName}</h2>
+          <p class="mt-2 break-words text-sm text-eagles-ink/70">{secureUser?.email ?? profile?.email ?? "No personal email"} · {mobile ?? "No mobile"}</p>
         </div>
-        <StatusBadge label={profile.account_status} tone={profile.account_status === "active" ? "green" : "amber"} />
+        <StatusBadge label={accountStatus} tone={accountStatus === "active" ? "green" : "amber"} />
       </div>
-      <p class="mt-4">{assigned ? "Website administrator" : "No website access"}</p>
+      <p class="mt-4 font-black">{access?.role_name ?? "No website role"}</p>
     </section>
 
-    {canManageAccount && id !== session.user.id && (
+    {inherited ? (
+      <section class="surface p-5 md:p-6">
+        <p>This account already has full website administration through a Club Admin or Super Admin role. Module access cannot be narrowed here.</p>
+      </section>
+    ) : isSelf ? (
+      <section class="surface p-5 md:p-6">
+        <p>You cannot change your own role or module access. Ask another authorised administrator if your access needs to change.</p>
+      </section>
+    ) : secureUser?.child_account ? (
+      <section class="surface p-5 md:p-6">
+        <p>Child accounts cannot be given website administration access.</p>
+      </section>
+    ) : (
+      <form class="surface grid gap-5 p-5 md:p-7" method="post" action="/api/admin/assign-modules" data-module-form>
+        <input type="hidden" name="user_id" value={id} />
+        <input type="hidden" name="return_to" value={returnTo} />
+        <label class="flex min-h-11 items-center gap-3">
+          <input class="size-4 accent-eagles-green" type="checkbox" name="website_admin" value="1" checked={websiteAdmin} />
+          <span class="font-black">Website Administrator</span>
+        </label>
+        <fieldset>
+          <legend class="label">Module access</legend>
+          <div class="mb-3 flex flex-wrap gap-2">
+            <button class="min-h-11 rounded-lg border border-eagles-line px-3 text-sm font-black" type="button" data-select-all>Select All</button>
+            <button class="min-h-11 rounded-lg border border-eagles-line px-3 text-sm font-black" type="button" data-deselect-all>Deselect All</button>
+          </div>
+          <div class="grid gap-2 sm:grid-cols-2">
+            {WEBSITE_MODULE_KEYS.map((key) => (
+              <label class="flex min-h-11 items-center gap-3 rounded-lg border border-eagles-line p-3">
+                {assignedModules.has(key) && !actorModules.includes(key) && <input type="hidden" name="module_keys" value={key} />}
+                <input class="size-4 accent-eagles-green" type="checkbox" name="module_keys" value={key} checked={assignedModules.has(key)} disabled={!actorModules.includes(key)} />
+                <span>{MODULE_LABELS[key]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label><span class="label">Reason</span><textarea class="field min-h-24" name="reason" minlength="10" required placeholder="Why is this access changing?"></textarea></label>
+        <button class="min-h-11 self-start bg-eagles-green px-5 py-3 text-sm font-black text-white" style="border-radius:8px" type="submit">Save Changes</button>
+      </form>
+    )}
+
+    {!isSelf && !inherited && (
       <section class="surface p-4 sm:p-5 md:p-6">
         <h2 class="panel-title text-eagles-ink">Account status</h2>
-        <p class="mt-2 text-sm text-eagles-ink/70">Deactivated administrators cannot sign in to the admin portal.</p>
+        <p class="mt-2 text-sm text-eagles-ink/70">Deactivated accounts cannot sign in to the admin portal.</p>
         <form class="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]" method="post" action="/api/admin/admin-account">
           <input type="hidden" name="user_id" value={id} />
           <input type="hidden" name="return_to" value={returnTo} />
-          <input type="hidden" name="account_status" value={profile.account_status === "active" ? "suspended" : "active"} />
+          <input type="hidden" name="account_status" value={accountStatus === "active" ? "suspended" : "active"} />
           <label><span class="label">Reason</span><input class="field" name="reason" minlength="10" required placeholder="Why is this status changing?" /></label>
           <button class="min-h-11 self-end px-4 py-2 text-sm font-black text-red-700" type="submit">
-            {profile.account_status === "active" ? "Deactivate account" : "Activate account"}
+            {accountStatus === "active" ? "Deactivate account" : "Activate account"}
           </button>
         </form>
       </section>
     )}
-
-    <section class="surface p-4 sm:p-5 md:p-6">
-      <h2 class="panel-title text-eagles-ink">Role history</h2>
-      <div class="mt-4 grid gap-3">
-        {(assignments ?? []).map((assignment: any) => (
-          <article class="border border-eagles-line p-3 sm:p-4" style="border-radius:8px">
-            <div class="flex min-w-0 flex-wrap items-start justify-between gap-2">
-              <p class="min-w-0 font-black">{assignment.roles?.name}</p>
-              <StatusBadge label={statusLabel(assignment.status)} tone={assignment.status === "active" ? "green" : "amber"} />
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
   </div>
 </PortalLayout>
+<script>
+  const form = document.querySelector<HTMLFormElement>("[data-module-form]");
+  const roleInput = form?.querySelector<HTMLInputElement>('input[name="website_admin"]');
+  form?.querySelector("[data-select-all]")?.addEventListener("click", () => {
+    form.querySelectorAll<HTMLInputElement>('input[name="module_keys"]:not(:disabled)').forEach((input) => { input.checked = true; });
+    if (roleInput) roleInput.checked = true;
+  });
+  form?.querySelector("[data-deselect-all]")?.addEventListener("click", () => {
+    form.querySelectorAll<HTMLInputElement>('input[name="module_keys"]:not(:disabled)').forEach((input) => { input.checked = false; });
+  });
+  form?.querySelectorAll<HTMLInputElement>('input[name="module_keys"]:not(:disabled)').forEach((input) => {
+    input.addEventListener("change", () => {
+      if (input.checked && roleInput) roleInput.checked = true;
+    });
+  });
+  roleInput?.addEventListener("change", () => {
+    if (!roleInput.checked) {
+      form?.querySelectorAll<HTMLInputElement>('input[name="module_keys"]:not(:disabled)').forEach((input) => { input.checked = false; });
+    }
+  });
+</script>

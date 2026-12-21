@@ -104,6 +104,17 @@ const loadPortalSession = async (context: AstroContext): Promise<PortalSession |
     return null;
   }
 
+  const permissions = new Set(portalContext.permission_keys ?? []);
+  const { data: moduleKeys, error: moduleError } = await (supabase as any).rpc("get_own_website_modules");
+  if (!moduleError) {
+    for (const moduleKey of (moduleKeys as string[] | null) ?? []) {
+      permissions.add(`website.${moduleKey}`);
+    }
+  }
+  if ([...permissions].some((key) => key.startsWith("website.")) || permissions.has("website.admin")) {
+    permissions.add("website.admin");
+  }
+
   return {
     supabase,
     user: {
@@ -112,7 +123,7 @@ const loadPortalSession = async (context: AstroContext): Promise<PortalSession |
       created_at: user.created_at
     },
     profile,
-    permissions: new Set(portalContext.permission_keys ?? []),
+    permissions,
     roleAssignments: (portalContext.role_assignments ?? []).filter(isActiveAssignment),
     unreadNotifications: portalContext.unread_notifications ?? 0,
     isChildAccount: portalContext.is_child_account

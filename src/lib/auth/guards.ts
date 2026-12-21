@@ -67,6 +67,22 @@ export const requirePermission = async (context: GuardContext, permissions: stri
 
 export async function requireWebsiteAdmin(context: GuardContext) {
   const session = await getPortalSession(context);
-  if (!session || session.isChildAccount || !session.permissions.has("website.admin")) return null;
-  return session;
+  if (!session || session.isChildAccount) return null;
+  if (session.permissions.has("website.admin") || session.permissions.has("*")) return session;
+  if (session.roleAssignments.some((assignment) => ["club_admin", "club_administrator", "super_administrator", "website_admin"].includes(assignment.role?.key ?? ""))) {
+    return session;
+  }
+  return null;
+}
+
+export async function requireWebsiteModule(context: GuardContext, moduleKey: "news" | "events" | "gallery" | "sponsors" | "social" | "settings" | "users") {
+  const session = await requireWebsiteAdmin(context);
+  if (!session) return null;
+  const fullAdmin = session.permissions.has("*") || session.roleAssignments.some((assignment) =>
+    ["club_admin", "club_administrator", "super_administrator"].includes(assignment.role?.key ?? "")
+  );
+  if (fullAdmin || session.permissions.has(`website.${moduleKey}`)) return session;
+  const granted = ["news", "events", "gallery", "sponsors", "social", "settings", "users"].some((key) => session.permissions.has(`website.${key}`));
+  if (!granted && moduleKey !== "users" && session.permissions.has("website.admin")) return session;
+  return null;
 }

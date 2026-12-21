@@ -9,10 +9,10 @@ import FormActions from "@components/FormActions.astro";
 import ImageUploadField from "@components/ImageUploadField.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
 import StatusBadge from "@components/StatusBadge.astro";
-import { requireWebsiteAdmin } from "@lib/auth/guards";
+import { requireWebsiteModule } from "@lib/auth/guards";
 import { getMediaCapabilities, getPublicMediaUrl } from "@lib/media";
 export const prerender = false;
-const session = await requireWebsiteAdmin(Astro);
+const session = await requireWebsiteModule(Astro, "social");
 if (!session) return Astro.redirect("/login/");
 const { publicMediaConfigured } = getMediaCapabilities(Astro);
 const [{data:profiles},{data:posts}] = await Promise.all([

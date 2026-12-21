@@ -7,8 +7,10 @@ const session = await getPortalSession(Astro);
 if (!session) return Astro.redirect("/login/?returnTo=%2Fadmin%2F");
 const sections = sectionsFor(session);
 if (!sections.length) Astro.response.status = 403;
+const firstName = (session.profile.preferred_name || session.profile.full_name || "").trim().split(/\s+/)[0] || "there";
 ---
 <PortalLayout title="Website overview" session={session}>
+  <p class="mb-5 text-lg font-black text-eagles-ink">Welcome, {firstName}</p>
   {sections.length ? <nav aria-label="Manage website content" class="grid gap-px border border-eagles-line bg-eagles-line sm:grid-cols-2 lg:grid-cols-3">
     {sections.map(section => <a class="focus-ring block bg-white p-5 hover:bg-eagles-mist" href={section.href}>
       <h2 class="card-title">{section.label}</h2>

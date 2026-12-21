@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { requireWebsiteAdmin } from "@lib/auth/guards";
+import { requireWebsiteModule } from "@lib/auth/guards";
 import { redirectWithMessage } from "@lib/forms";
 import { writeAdminAudit } from "@lib/audit";
 import { deleteR2Object, getPublicMediaBucket } from "@lib/media";
@@ -47,7 +47,7 @@ const schema = z
   });
 
 export const POST: APIRoute = async (context) => {
-  const session = await requireWebsiteAdmin(context);
+  const session = await requireWebsiteModule(context, "events");
   if (!session) return context.redirect("/login/", 303);
 
   let formData: FormData;

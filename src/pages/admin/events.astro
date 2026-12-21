@@ -7,13 +7,13 @@ import FormActions from "@components/FormActions.astro";
 import ImageUploadField from "@components/ImageUploadField.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
 import StatusBadge from "@components/StatusBadge.astro";
-import { requireWebsiteAdmin } from "@lib/auth/guards";
+import { requireWebsiteModule } from "@lib/auth/guards";
 import { formatDateTime, formatMoney, statusLabel } from "@lib/format";
 import { getMediaCapabilities, getPublicMediaUrl, getSafeExternalImageUrl } from "@lib/media";
 
 export const prerender = false;
 
-const session = await requireWebsiteAdmin(Astro);
+const session = await requireWebsiteModule(Astro, "events");
 if (!session) return Astro.redirect("/login/");
 
 const success = Astro.url.searchParams.get("success");

@@ -1,0 +1,68 @@
+---
+import AdminFeedback from "@components/AdminFeedback.astro";
+import AdminPageHeader from "@components/AdminPageHeader.astro";
+import PortalLayout from "@layouts/PortalLayout.astro";
+import StatusBadge from "@components/StatusBadge.astro";
+import { requireWebsiteAdmin } from "@lib/auth/guards";
+import { MODULE_LABELS, WEBSITE_MODULE_KEYS, hasWebsiteModule } from "@lib/website-modules";
+
+export const prerender = false;
+const session = await requireWebsiteAdmin(Astro);
+if (!session) return Astro.redirect("/login/?returnTo=%2Fadmin%2Fprofile%2F");
+
+const success = Astro.url.searchParams.get("success");
+const error = Astro.url.searchParams.get("error");
+const roleName = session.roleAssignments.some((item) => item.role?.key === "super_administrator")
+  ? "Super Admin"
+  : session.roleAssignments.some((item) => ["club_admin", "club_administrator"].includes(item.role?.key ?? ""))
+    ? "Club Admin"
+    : session.roleAssignments.some((item) => item.role?.key === "website_admin")
+      ? "Website Administrator"
+      : "Administrator";
+const assignedModules = WEBSITE_MODULE_KEYS.filter((key) => hasWebsiteModule(session, key));
+---
+
+<PortalLayout title="My Profile" session={session}>
+  <div class="grid gap-6">
+    <AdminFeedback success={success} error={error} />
+    <AdminPageHeader title="My Profile" intro="Update your personal details and password. Role and module access can only be changed by another authorised administrator." />
+
+    <section class="surface grid gap-5 p-5 md:p-7">
+      <h2 class="panel-title">Personal information</h2>
+      <form class="grid gap-4" method="post" action="/api/admin/profile">
+        <div class="grid gap-4 md:grid-cols-2">
+          <label><span class="label">Full name</span><input class="field" name="full_name" value={session.profile.full_name} required maxlength="120" /></label>
+          <label><span class="label">Preferred name</span><input class="field" name="preferred_name" value={session.profile.preferred_name ?? ""} maxlength="80" /></label>
+          <label><span class="label">Phone number</span><input class="field" name="mobile" value={session.profile.mobile ?? ""} maxlength="24" /></label>
+          <label><span class="label">Email</span><input class="field" type="email" name="email" value={session.user.email ?? session.profile.email ?? ""} required /></label>
+        </div>
+        <button class="min-h-11 self-start bg-eagles-green px-5 py-3 text-sm font-black text-white" style="border-radius:8px" type="submit">Save profile</button>
+      </form>
+    </section>
+
+    <section class="surface grid gap-5 p-5 md:p-7">
+      <h2 class="panel-title">Password</h2>
+      <form class="grid gap-4" method="post" action="/api/admin/profile-password">
+        <label><span class="label">Current password</span><input class="field" type="password" name="current_password" autocomplete="current-password" required /></label>
+        <div class="grid gap-4 md:grid-cols-2">
+          <label><span class="label">New password</span><input class="field" type="password" name="password" autocomplete="new-password" minlength="8" required /></label>
+          <label><span class="label">Confirm new password</span><input class="field" type="password" name="confirmPassword" autocomplete="new-password" minlength="8" required /></label>
+        </div>
+        <button class="min-h-11 self-start bg-eagles-pine px-5 py-3 text-sm font-black text-white" style="border-radius:8px" type="submit">Change password</button>
+      </form>
+      <form method="post" action="/api/admin/profile-reset">
+        <button class="min-h-11 text-sm font-black text-eagles-green" type="submit">Send a password reset email</button>
+      </form>
+    </section>
+
+    <section class="surface p-5 md:p-7">
+      <h2 class="panel-title">Access</h2>
+      <p class="mt-3 text-sm text-eagles-ink/70">Role</p>
+      <p class="mt-1 font-black">{roleName}</p>
+      <p class="mt-4 text-sm text-eagles-ink/70">Assigned modules</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {assignedModules.length ? assignedModules.map((key) => <StatusBadge label={MODULE_LABELS[key]} tone="green" />) : <StatusBadge label="No modules assigned" tone="amber" />}
+      </div>
+    </section>
+  </div>
+</PortalLayout>

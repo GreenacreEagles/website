@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { requireWebsiteAdmin } from "@lib/auth/guards";
+import { requireWebsiteModule } from "@lib/auth/guards";
 import { redirectWithMessage } from "@lib/forms";
 import { deleteR2Object, getPublicMediaBucket, getUploadedFile, socialPostImageObjectKey, validatePublicImage, putPublicMediaObject } from "@lib/media";
 
@@ -18,7 +18,7 @@ export const POST:APIRoute=async(context)=>{
   const correlationId=crypto.randomUUID();
   const redirect=(type:"success"|"error",message:string)=>context.redirect(redirectWithMessage(back,type,message),303);
   try{
-    const session=await requireWebsiteAdmin(context);
+    const session=await requireWebsiteModule(context,"social");
     if(!session)return context.redirect("/login/",303);
     const contentType=context.request.headers.get("content-type")?.toLowerCase()??"";
     if(!contentType.startsWith("multipart/form-data")&&!contentType.startsWith("application/x-www-form-urlencoded"))return new Response(JSON.stringify({error:"Expected form data."}),{status:415,headers:{"content-type":"application/json","cache-control":"no-store"}});

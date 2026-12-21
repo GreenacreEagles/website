@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { requireWebsiteAdmin } from "@lib/auth/guards";
+import { requireWebsiteModule } from "@lib/auth/guards";
 import { redirectWithMessage } from "@lib/forms";
 import {
   deleteR2Object,
@@ -48,7 +48,7 @@ const uploadPhotos = async (context: Parameters<APIRoute>[0], albumId: string, f
 export const POST: APIRoute = async (context) => {
   const correlationId = crypto.randomUUID();
   try {
-    const session = await requireWebsiteAdmin(context);
+    const session = await requireWebsiteModule(context, "gallery");
     if (!session) return context.redirect("/login/", 303);
 
     const contentType = context.request.headers.get("content-type")?.toLowerCase() ?? "";

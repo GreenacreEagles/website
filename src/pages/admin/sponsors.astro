@@ -7,12 +7,12 @@ import AdminPageHeader from "@components/AdminPageHeader.astro";
 import SponsorAdminFields from "@components/SponsorAdminFields.astro";
 import PortalLayout from "@layouts/PortalLayout.astro";
 import StatusBadge from "@components/StatusBadge.astro";
-import { requireWebsiteAdmin } from "@lib/auth/guards";
+import { requireWebsiteModule } from "@lib/auth/guards";
 import { formatDateTime, statusLabel } from "@lib/format";
 import { getMediaCapabilities, getPublicMediaUrl, getSafeExternalImageUrl } from "@lib/media";
 
 export const prerender = false;
-const session = await requireWebsiteAdmin(Astro);
+const session = await requireWebsiteModule(Astro, "sponsors");
 if (!session) return Astro.redirect("/login/");
 const { publicMediaConfigured } = getMediaCapabilities(Astro);
 const { data: sponsors } = await (session.supabase as any).from("sponsors").select("id,name,tier,description,website_url,logo_object_key,logo_url,status,display_priority,created_at,updated_at").order("display_priority").order("name");

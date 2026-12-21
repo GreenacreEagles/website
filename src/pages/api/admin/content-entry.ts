@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { requireWebsiteAdmin } from "@lib/auth/guards";
+import { requireWebsiteModule } from "@lib/auth/guards";
 import { redirectWithMessage } from "@lib/forms";
 import { createSupabaseServiceClient } from "@lib/supabase/server";
 import { writeAdminAudit } from "@lib/audit";
@@ -22,7 +22,7 @@ export const POST:APIRoute=async(context)=>{
   let destination="/admin/news/";
   const redirect=(type:"success"|"error",message:string)=>context.redirect(redirectWithMessage(destination,type,message),303);
   try{
-    const session=await requireWebsiteAdmin(context);
+    const session=await requireWebsiteModule(context,"news");
     if(!session)return context.redirect("/login/",303);
     let formData:FormData;
     try{formData=await context.request.formData();}catch(cause){console.error("content form parsing failed",{cause,correlationId});return redirect("error","The submitted form could not be read.");}

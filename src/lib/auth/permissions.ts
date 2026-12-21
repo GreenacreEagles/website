@@ -19,6 +19,14 @@ export type TeamPositionKey = (typeof TEAM_POSITION_KEYS)[number];
 /** Permissions that open the administration workspace. Operational fulfilment alone stays in the portal. */
 export const ADMIN_PERMISSIONS = [
   "*",
+  "website.admin",
+  "website.news",
+  "website.events",
+  "website.gallery",
+  "website.sponsors",
+  "website.social",
+  "website.settings",
+  "website.users",
   "users.read",
   "users.manage",
   "roles.read",
